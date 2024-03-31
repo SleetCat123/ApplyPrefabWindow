@@ -1,4 +1,9 @@
 # ChangeLog
+## [1.1.2] (2024-
+- change: ボタンの高さを少し小さくした
+- change: ログの高さを少し小さくした
+- change: 変更箇所が無い場合は項目の表示を省略するようにした
+
 ## [1.1.1] (2024-01-30)
 - add: RemovedObjectのApply／Revertに対応
 - add: prefabファイルと同じ値のプロパティだけをRevertする機能を追加
