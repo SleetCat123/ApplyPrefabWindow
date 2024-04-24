@@ -337,7 +337,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 return false;
             }
             if ( confirmWhenRevert ) {
-                if ( !EditorUtility.DisplayDialog( "", $"[{target}]をRevertしてもよろしいですか？\nAre you sure you want to Revert value?\n\n{target}", "Yes", "No" ) ) {
+                if ( !EditorUtility.DisplayDialog( "", $"以下のオブジェクトをRevertしてもよろしいですか？\nAre you sure you want to Revert value?\n\n{target}", "Yes", "No" ) ) {
                     return false;
                 }
             }
@@ -620,8 +620,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                         if ( GUI.Button( rect, content, EditorStyles.objectField ) ) {
                             EditorGUIUtility.PingObject( item.parentOfRemovedGameObjectInInstance );
                         }
-                        ApplyButton( item.parentOfRemovedGameObjectInInstance, item );
-                        RevertButton( item.parentOfRemovedGameObjectInInstance, item );
+                        ApplyButton( item.assetGameObject, item );
+                        RevertButton( item.assetGameObject, item );
                     }
                 }
             }
