@@ -5,6 +5,7 @@ using UnityEngine;
 using System.Linq;
 using UnityEditor.SceneManagement;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
     public class ApplyPrefabWindow : EditorWindow {
@@ -477,6 +478,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             UpdateModifiedList( );
             return true;
         }
+        Regex regex_blendShape = new Regex( @"m_BlendShapeWeights.Array.data\[(\d+)\]" );
         private void OnGUI( ) {
             if ( EditorApplication.isPlaying ) {
                 EditorGUILayout.HelpBox( "Playモード中は使用できません。\nCannot be used during Play mode.", MessageType.Warning );
@@ -723,7 +725,17 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             var itemSerializedObject = new SerializedObject( item.instanceObject );
                             var itemProp = itemSerializedObject.FindProperty( modify.propertyPath );
                             using ( new EditorGUILayout.HorizontalScope( ) ) {
-                                EditorGUILayout.LabelField( new GUIContent( modify.propertyPath, modify.propertyPath ) );
+                                var match_blendShape = regex_blendShape.Match( modify.propertyPath );
+                                if ( match_blendShape.Success ) {
+                                    var blendShapeIndex = int.Parse( match_blendShape.Groups[1].Value );
+                                    var skinnedMeshRenderer = item.instanceObject as SkinnedMeshRenderer;
+                                    var blendShapeName = skinnedMeshRenderer.sharedMesh.GetBlendShapeName( blendShapeIndex );
+                                    var blendShapeLabel = $"BlendShape[{blendShapeIndex}]: {blendShapeName}";
+                                    var blendShapeLabel2 = $"{modify.propertyPath}: {blendShapeName}";
+                                    EditorGUILayout.LabelField( new GUIContent( blendShapeLabel, blendShapeLabel2 ) );
+                                } else {
+                                    EditorGUILayout.LabelField( new GUIContent( modify.propertyPath, modify.propertyPath ) );
+                                }
                                 EditorGUI.BeginDisabledGroup( true );
                                 if ( originalProp == null ) {
                                     EditorGUILayout.LabelField( "null" );
