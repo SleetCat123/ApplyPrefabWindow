@@ -424,7 +424,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             PrefabUtility.RevertPropertyOverride( instanceProp, InteractionMode.UserAction );
             return true;
         }
-        void OnSelectionChange( ) {
+        void Update( ) {
             if ( EditorApplication.isPlaying ) {
                 return;
             }
