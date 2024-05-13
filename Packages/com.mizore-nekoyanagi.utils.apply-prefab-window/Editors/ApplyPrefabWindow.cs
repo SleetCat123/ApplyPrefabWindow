@@ -9,6 +9,12 @@ using System.Text.RegularExpressions;
 
 namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
     public class ApplyPrefabWindow : EditorWindow {
+        class PrefabInfo {
+            public GameObject prefab;
+            public string prefabPath;
+            public PrefabAssetType prefabType;
+            public bool IsOverwritable => prefabType == PrefabAssetType.Regular || prefabType == PrefabAssetType.Variant;
+        }
         Vector2 scroll;
         Vector2 scroll_log;
         List<string> log = new List<string>();
@@ -42,10 +48,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 
         GameObject selectedObj;
         GameObject rootObj;
-        PrefabAssetType prefabType;
+        List<PrefabInfo> variantPrefabParents = new List<PrefabInfo>();
+        PrefabInfo applyTargetObj;
         string prefabTypeStr;
-        bool isOverwritable;
-
 
         [MenuItem( "Mizore/Prefab Utils/Apply Prefab Window" )]
         public static void ShowWindow( ) {
@@ -65,6 +70,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #endif
             selectedComponent = null;
             propertyModifications.Clear( );
+            variantPrefabParents.Clear( );
+            applyTargetObj = null;
         }
 
         public void UpdateModifiedList( ) {
@@ -72,15 +79,41 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 ClearModifiedList( );
                 return;
             }
-            if ( selectedObj == null || rootObj == null ) {
+            if ( selectedObj == null ) {
                 ClearModifiedList( );
                 return;
             }
-            prefabType = PrefabUtility.GetPrefabAssetType( rootObj );
+            rootObj = PrefabUtility.GetNearestPrefabInstanceRoot( selectedObj );
+            if ( rootObj == null ) {
+                ClearModifiedList( );
+                return;
+            }
+            var prefabType = PrefabUtility.GetPrefabAssetType( rootObj );
             prefabTypeStr = prefabType.ToString( );
             prefabFilePath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot( rootObj );
             prefabFileAsset = AssetDatabase.LoadAssetAtPath<GameObject>( prefabFilePath );
-            isOverwritable = prefabType == PrefabAssetType.Variant || prefabType == PrefabAssetType.Regular;
+
+            variantPrefabParents.Clear( );
+            var info = new PrefabInfo {
+                prefab = rootObj,
+                prefabPath = AssetDatabase.GetAssetPath( rootObj ),
+                prefabType = prefabType
+            };
+            applyTargetObj = info;
+            variantPrefabParents.Add( info );
+            GameObject temp = rootObj;
+            var tempPrefabType = prefabType;
+            while ( tempPrefabType == PrefabAssetType.Variant ) {
+                temp = PrefabUtility.GetCorrespondingObjectFromSource( temp );
+                tempPrefabType = PrefabUtility.GetPrefabAssetType( temp );
+                var path = AssetDatabase.GetAssetPath( temp );
+                variantPrefabParents.Add( new PrefabInfo {
+                    prefab = temp,
+                    prefabPath = path,
+                    prefabType = tempPrefabType
+                } );
+            }
+
             if ( addGameObjects ) {
                 addedObjectsList = PrefabUtility.GetAddedGameObjects( rootObj );
                 addedObjectsList = addedObjectsList.Where( v => IsRecursiveChild( selectedObj.transform, v.instanceGameObject.transform ) );
@@ -316,7 +349,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         bool ApplyButton( Object target, PrefabOverride item ) {
             var tempColor = GUI.backgroundColor;
             GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
-            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
+            using ( new EditorGUI.DisabledGroupScope( !applyTargetObj.IsOverwritable ) ) {
                 bool b = GUILayout.Button( "Apply", GUILayout.Width( 50 ) );
                 GUI.backgroundColor = tempColor;
                 if ( !b ) {
@@ -349,7 +382,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         bool ApplyButton( SerializedProperty prop, string prefabPath ) {
             var tempColor = GUI.backgroundColor;
             GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
-            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
+            using ( new EditorGUI.DisabledGroupScope( !applyTargetObj.IsOverwritable ) ) {
                 bool b = GUILayout.Button( "Apply", GUILayout.Width( 50 ) );
                 GUI.backgroundColor = tempColor;
                 if ( !b ) {
@@ -432,9 +465,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             var prev_selectedObj = selectedObj;
             selectedObj = Selection.activeGameObject;
             if ( prev_selectedObj != selectedObj ) {
-                if ( selectedObj != null ) {
-                    rootObj = PrefabUtility.GetNearestPrefabInstanceRoot( selectedObj );
-                }
                 UpdateModifiedList( );
                 Repaint( );
             }
@@ -510,6 +540,60 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                     EditorGUIUtility.PingObject( prefabFileAsset );
                 }
             }
+            for ( int i = 0; i < variantPrefabParents.Count; i++ ) {
+                using ( new EditorGUILayout.HorizontalScope( ) ) {
+                    var prefabInfo = variantPrefabParents[i];
+                    bool isApplyTarget = applyTargetObj.prefab == prefabInfo.prefab;
+                    switch ( prefabInfo.prefabType ) {
+                        case PrefabAssetType.Regular:
+                        case PrefabAssetType.Variant:
+                            EditorGUI.BeginChangeCheck( );
+                            isApplyTarget = EditorGUILayout.Toggle( isApplyTarget, EditorStyles.radioButton, GUILayout.Width( 20 ) );
+                            if ( EditorGUI.EndChangeCheck( ) && isApplyTarget ) {
+                                applyTargetObj = prefabInfo;
+                            }
+                            break;
+                        default:
+                            EditorGUI.BeginDisabledGroup( true );
+                            isApplyTarget = EditorGUILayout.Toggle( isApplyTarget, EditorStyles.radioButton, GUILayout.Width( 20 ) );
+                            EditorGUI.EndDisabledGroup( );
+                            break;
+                    }
+
+                    if ( i == 0 ) {
+                        EditorGUILayout.PrefixLabel( "Target" );
+                    } else {
+                        var label = $"Variant Parent {i}";
+                        switch ( prefabInfo.prefabType ) {
+                            case PrefabAssetType.Regular:
+                                //label += " (Regular)";
+                                break;
+                            case PrefabAssetType.Variant:
+                                //label += " (Variant)";
+                                break;
+                            case PrefabAssetType.Model:
+                                label += " (Model)";
+                                break;
+                            case PrefabAssetType.MissingAsset:
+                                label += " (Missing)";
+                                break;
+                            case PrefabAssetType.NotAPrefab:
+                                label += " (NotAPrefab)";
+                                break;
+                        }
+                        EditorGUILayout.PrefixLabel( label );
+                    }
+                    var icon = AssetPreview.GetMiniThumbnail(prefabInfo.prefab );
+                    var rect = EditorGUILayout.GetControlRect( GUILayout.Width( 300 ) );
+                    if ( GUI.Button( rect, new GUIContent( prefabInfo.prefab.name, icon ), EditorStyles.objectField ) ) {
+                        EditorGUIUtility.PingObject( prefabInfo.prefab );
+                        //Selection.activeObject = prefab;
+                    }
+                    if ( GUILayout.Button( prefabInfo.prefabPath, EditorStyles.objectField ) ) {
+                        EditorGUIUtility.PingObject( prefabInfo.prefab );
+                    }
+                }
+            }
             EditorGUILayout.LabelField( "Prefab Type", prefabTypeStr );
             DrawSeparator( );
             using ( new EditorGUILayout.HorizontalScope( ) ) {
@@ -520,7 +604,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                     EditorGUIUtility.PingObject( selectedObj );
                 }
             }
-            if ( !isOverwritable ) {
+            if ( !applyTargetObj.IsOverwritable ) {
                 EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
             }
             EditorGUI.BeginChangeCheck( );
@@ -765,12 +849,12 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
 
             DrawSeparator( );
-            if ( !isOverwritable ) {
+            if ( !applyTargetObj.IsOverwritable ) {
                 EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
             }
             var tempColor = GUI.backgroundColor;
             GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
-            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
+            using ( new EditorGUI.DisabledGroupScope( !applyTargetObj.IsOverwritable ) ) {
                 if ( GUILayout.Button( "Apply Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "Apply", "子オブジェクトをPrefabに Apply してもよろしいですか？\n\nAre you sure you want to APPLY children objects to Prefab?", "Apply", "No" ) ) {
                     log.Clear( );
                     ModifyPrefab( ModifyMode.Apply );
