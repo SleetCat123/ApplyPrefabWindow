@@ -47,7 +47,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         bool isOverwritable;
 
 
-        [MenuItem( "Mizore/Apply Prefab Window" )]
+        [MenuItem( "Mizore/Prefab Utils/Apply Prefab Window" )]
         public static void ShowWindow( ) {
             var window = (ApplyPrefabWindow)EditorWindow.GetWindow(typeof(ApplyPrefabWindow));
             window.titleContent = new GUIContent( "Apply Prefab Window" );

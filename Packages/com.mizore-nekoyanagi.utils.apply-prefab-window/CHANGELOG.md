@@ -1,6 +1,7 @@
 # ChangeLog
 ## [1.1.2] (2024-
 - add: Component Overridesのプロパティ表示でSkinnedMeshRendererのBlendShape名を表示するようにした
+- change: ウィンドウを開くメニューの場所を`Mizore -> Apply Prefab Window`から`Mizore -> Prefab Utils -> Apply Prefab Window`に変更
 - change: ボタンの高さを少し小さくした
 - change: ログの高さを少し小さくした
 - change: 変更箇所が無い場合は項目の表示を省略するようにした
