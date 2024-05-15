@@ -560,29 +560,31 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             break;
                     }
 
+                    string label;
                     if ( i == 0 ) {
-                        EditorGUILayout.PrefixLabel( "Target" );
+                        label = "Target";
                     } else {
-                        var label = $"Variant Parent {i}";
-                        switch ( prefabInfo.prefabType ) {
-                            case PrefabAssetType.Regular:
-                                //label += " (Regular)";
-                                break;
-                            case PrefabAssetType.Variant:
-                                //label += " (Variant)";
-                                break;
-                            case PrefabAssetType.Model:
-                                label += " (Model)";
-                                break;
-                            case PrefabAssetType.MissingAsset:
-                                label += " (Missing)";
-                                break;
-                            case PrefabAssetType.NotAPrefab:
-                                label += " (NotAPrefab)";
-                                break;
-                        }
-                        EditorGUILayout.PrefixLabel( label );
+                        label = $"Variant Parent {i}";
                     }
+                    switch ( prefabInfo.prefabType ) {
+                        case PrefabAssetType.Regular:
+                            //label += " (Regular)";
+                            break;
+                        case PrefabAssetType.Variant:
+                            //label += " (Variant)";
+                            break;
+                        case PrefabAssetType.Model:
+                            label += " (Model)";
+                            break;
+                        case PrefabAssetType.MissingAsset:
+                            label += " (Missing)";
+                            break;
+                        case PrefabAssetType.NotAPrefab:
+                            label += " (NotAPrefab)";
+                            break;
+                    }
+                    EditorGUILayout.PrefixLabel( label );
+
                     var icon = AssetPreview.GetMiniThumbnail(prefabInfo.prefab );
                     var rect = EditorGUILayout.GetControlRect( GUILayout.Width( 300 ) );
                     if ( GUI.Button( rect, new GUIContent( prefabInfo.prefab.name, icon ), EditorStyles.objectField ) ) {
