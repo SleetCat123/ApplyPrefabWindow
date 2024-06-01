@@ -154,7 +154,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             var modifiedComponents = new List<Component>();
             if ( addComponents ) {
                 addedComponentsList = PrefabUtility.GetAddedComponents( rootObj );
-                addedComponentsList = addedComponentsList.Where( v => Utils.IsRecursiveChild( selectedObj.transform, v.instanceComponent.transform ) );
+                addedComponentsList = addedComponentsList.Where( v => v.instanceComponent != null && Utils.IsRecursiveChild( selectedObj.transform, v.instanceComponent.transform ) );
 
                 modifiedComponents.AddRange( addedComponentsList.Select( v => v.instanceComponent ) );
             }

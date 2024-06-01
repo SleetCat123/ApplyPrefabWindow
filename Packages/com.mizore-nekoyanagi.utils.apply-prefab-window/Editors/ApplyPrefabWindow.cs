@@ -346,7 +346,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 
                     var icon = AssetPreview.GetMiniThumbnail(item);
                     rect.width = 15;
-                    GUI.DrawTexture( rect, icon );
+                    if ( icon != null ) {
+                        GUI.DrawTexture( rect, icon );
+                    }
 
                     rect.x += rect.width;
                     rect.width = width - rect.width;
