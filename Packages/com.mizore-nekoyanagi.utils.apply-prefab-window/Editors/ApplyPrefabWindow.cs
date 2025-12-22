@@ -5,7 +5,6 @@ using UnityEngine;
 using System.Linq;
 using UnityEditor.SceneManagement;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 
 namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
     public class ApplyPrefabWindow : EditorWindow {
@@ -83,35 +82,35 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             isOverwritable = prefabType == PrefabAssetType.Variant || prefabType == PrefabAssetType.Regular;
             if ( addGameObjects ) {
                 addedObjectsList = PrefabUtility.GetAddedGameObjects( rootObj );
-                addedObjectsList = addedObjectsList.Where( v => IsRecursiveChild( selectedObj.transform, v.instanceGameObject.transform ) );
+                addedObjectsList = addedObjectsList.Where( v => PrefabWindowUtility.IsRecursiveChild( selectedObj.transform, v.instanceGameObject.transform ) );
             }
             var modifiedComponents = new List<Component>();
             if ( addComponents ) {
                 addedComponentsList = PrefabUtility.GetAddedComponents( rootObj );
-                addedComponentsList = addedComponentsList.Where( v => v.instanceComponent != null && IsRecursiveChild( selectedObj.transform, v.instanceComponent.transform ) );
+                addedComponentsList = addedComponentsList.Where( v => v.instanceComponent != null && PrefabWindowUtility.IsRecursiveChild( selectedObj.transform, v.instanceComponent.transform ) );
 
                 modifiedComponents.AddRange( addedComponentsList.Select( v => v.instanceComponent ) );
             }
 #if UNITY_2022_1_OR_NEWER
             if ( removeGameObjects ) {
                 removedObjectsList = PrefabUtility.GetRemovedGameObjects( rootObj );
-                removedObjectsList = removedObjectsList.Where( v => IsRecursiveChild( selectedObj.transform, v.parentOfRemovedGameObjectInInstance.transform ) );
+                removedObjectsList = removedObjectsList.Where( v => PrefabWindowUtility.IsRecursiveChild( selectedObj.transform, v.parentOfRemovedGameObjectInInstance.transform ) );
             }
 #endif
             if ( removeComponents ) {
                 removedComponentsList = PrefabUtility.GetRemovedComponents( rootObj );
-                removedComponentsList = removedComponentsList.Where( v => IsRecursiveChild( selectedObj.transform, v.containingInstanceGameObject.transform ) );
+                removedComponentsList = removedComponentsList.Where( v => PrefabWindowUtility.IsRecursiveChild( selectedObj.transform, v.containingInstanceGameObject.transform ) );
                 modifiedComponents.AddRange( removedComponentsList.Select( v => v.assetComponent ) );
             }
             if ( objectOverrides || componentOverrides ) {
                 var list =  PrefabUtility.GetObjectOverrides( rootObj );
                 if ( objectOverrides ) {
                     objectsOverridesList = list.Where( v => v.instanceObject is GameObject );
-                    objectsOverridesList = objectsOverridesList.Where( v => IsRecursiveChild( selectedObj.transform, ( v.instanceObject as GameObject ).transform ) );
+                    objectsOverridesList = objectsOverridesList.Where( v => PrefabWindowUtility.IsRecursiveChild( selectedObj.transform, ( v.instanceObject as GameObject ).transform ) );
                 }
                 if ( componentOverrides ) {
                     componentsOverridesList = list.Where( v => v.instanceObject is Component );
-                    componentsOverridesList = componentsOverridesList.Where( v => IsRecursiveChild( selectedObj.transform, ( v.instanceObject as Component ).transform ) );
+                    componentsOverridesList = componentsOverridesList.Where( v => PrefabWindowUtility.IsRecursiveChild( selectedObj.transform, ( v.instanceObject as Component ).transform ) );
 
                     modifiedComponents.AddRange( componentsOverridesList.Select( v => v.instanceObject as Component ) );
                 }
@@ -137,28 +136,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 }
             }
             firstComponents.Sort( ( a, b ) => Comparer<string>.Default.Compare( a.GetType( ).Name, b.GetType( ).Name ) );
-        }
-
-        static bool IsRecursiveChild( Transform root, Transform t ) {
-            if ( root == t ) {
-                return true;
-            }
-            Transform temp = t;
-            while ( temp != null ) {
-                temp = temp.parent;
-                if ( temp == root ) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        void DrawSeparator( float height = 1 ) {
-            var rect = EditorGUILayout.GetControlRect( GUILayout.Height( 10 ) );
-            rect = EditorGUI.IndentedRect( rect );
-            rect.y += rect.height / 2 - height / 2;
-            rect.height = height;
-            EditorGUI.DrawRect( rect, new Color( 0.5f, 0.5f, 0.5f, 1 ) );
         }
 
         enum ModifyMode {
@@ -313,15 +290,20 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 log.Add( "Revert Finished" );
             }
         }
-        bool ApplyButton( Object target, PrefabOverride item ) {
+        bool DrawApplyButtonGUI( ) {
             var tempColor = GUI.backgroundColor;
             GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
+            bool clicked;
             using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
-                bool b = GUILayout.Button( "Apply", GUILayout.Width( 50 ) );
-                GUI.backgroundColor = tempColor;
-                if ( !b ) {
-                    return false;
-                }
+                clicked = GUILayout.Button( "Apply", GUILayout.Width( 50 ) );
+            }
+            GUI.backgroundColor = tempColor;
+            return clicked;
+        }
+
+        bool ApplyButton( Object target, PrefabOverride item ) {
+            if ( !DrawApplyButtonGUI( ) ) {
+                return false;
             }
             if ( confirmWhenApply ) {
                 if ( !EditorUtility.DisplayDialog( "Apply", $"以下の値をPrefabに Apply してもよろしいですか？\nAre you sure you want to APPLY value to Prefab?\n\n{target}", "Apply", "No" ) ) {
@@ -331,8 +313,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             item.Apply( );
             UpdateModifiedList( );
             return true;
-
         }
+
         bool RevertButton( Object target, PrefabOverride item ) {
             if ( !GUILayout.Button( "Revert", GUILayout.Width( 50 ) ) ) {
                 return false;
@@ -346,15 +328,10 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             UpdateModifiedList( );
             return true;
         }
+
         bool ApplyButton( SerializedProperty prop, string prefabPath ) {
-            var tempColor = GUI.backgroundColor;
-            GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
-            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
-                bool b = GUILayout.Button( "Apply", GUILayout.Width( 50 ) );
-                GUI.backgroundColor = tempColor;
-                if ( !b ) {
-                    return false;
-                }
+            if ( !DrawApplyButtonGUI( ) ) {
+                return false;
             }
             if ( confirmWhenApply ) {
                 var objName = prop.serializedObject.targetObject.name;
@@ -365,8 +342,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             PrefabUtility.ApplyPropertyOverride( prop, prefabPath, InteractionMode.UserAction );
             UpdateModifiedList( );
             return true;
-
         }
+
         bool RevertButton( SerializedProperty prop ) {
             if ( !GUILayout.Button( "Revert", GUILayout.Width( 50 ) ) ) {
                 return false;
@@ -478,23 +455,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             UpdateModifiedList( );
             return true;
         }
-        Regex regex_blendShape = new Regex( @"m_BlendShapeWeights.Array.data\[(\d+)\]" );
-        private void OnGUI( ) {
-            if ( EditorApplication.isPlaying ) {
-                EditorGUILayout.HelpBox( "Playモード中は使用できません。\nCannot be used during Play mode.", MessageType.Warning );
-                return;
-            }
-            if ( GUILayout.Button( "Refresh", GUILayout.Width( 100 ) ) ) {
-                UpdateModifiedList( );
-            }
-            if ( selectedObj == null || EditorUtility.IsPersistent( selectedObj ) ) {
-                EditorGUILayout.HelpBox( "シーン上にあるGameObjectを選択してください。\nSelect a GameObject on the scene.", MessageType.Warning );
-                return;
-            }
-            if ( rootObj == null ) {
-                EditorGUILayout.HelpBox( "prefabに属しているオブジェクトを選択してください。\nSelect the objects belonging to the prefab.", MessageType.Warning );
-                return;
-            }
+
+        #region Draw Methods
+        void DrawPrefabInfo( ) {
             using ( new EditorGUILayout.HorizontalScope( ) ) {
                 EditorGUILayout.PrefixLabel( "Root" );
                 var icon = AssetPreview.GetMiniThumbnail( rootObj );
@@ -511,7 +474,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 }
             }
             EditorGUILayout.LabelField( "Prefab Type", prefabTypeStr );
-            DrawSeparator( );
+            PrefabWindowUtility.DrawSeparator( );
             using ( new EditorGUILayout.HorizontalScope( ) ) {
                 EditorGUILayout.PrefixLabel( "Selected" );
                 var icon = AssetPreview.GetMiniThumbnail( selectedObj );
@@ -523,6 +486,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             if ( !isOverwritable ) {
                 EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
             }
+        }
+
+        void DrawFilterToggles( ) {
             EditorGUI.BeginChangeCheck( );
             addGameObjects = EditorGUILayout.Toggle( "Add GameObjects", addGameObjects );
             addComponents = EditorGUILayout.Toggle( "Add Components", addComponents );
@@ -535,53 +501,115 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             if ( EditorGUI.EndChangeCheck( ) ) {
                 UpdateModifiedList( );
             }
-            DrawSeparator( );
+        }
 
+        void DrawConfirmOptions( ) {
             confirmWhenApply = EditorGUILayout.Toggle( "Confirm When Apply", confirmWhenApply );
             confirmWhenRevert = EditorGUILayout.Toggle( "Confirm When Revert", confirmWhenRevert );
+        }
 
-            DrawSeparator( 3 );
-            scroll = EditorGUILayout.BeginScrollView( scroll );
-            if ( firstComponents.Any( ) ) {
-                using ( new EditorGUILayout.HorizontalScope( ) ) {
-                    EditorGUILayout.LabelField( "Components:", EditorStyles.boldLabel );
-                    if ( ignoreComponents.Count != 0 ) {
-                        if ( GUILayout.Button( "Reset Selection", GUILayout.Width( 100 ) ) ) {
-                            ignoreComponents.Clear( );
-                        }
-                    }
-                }
-                foreach ( var item in firstComponents ) {
-                    var rect = EditorGUILayout.GetControlRect();
-                    var width = rect.width;
-
-                    var icon = AssetPreview.GetMiniThumbnail(item);
-                    rect.width = 15;
-                    if ( icon != null ) {
-                        GUI.DrawTexture( rect, icon );
-                    }
-
-                    rect.x += rect.width;
-                    rect.width = width - rect.width;
-                    var componentName = item.GetType( ).Name;
-                    EditorGUI.BeginChangeCheck( );
-                    var b = EditorGUI.Toggle( rect, componentName, !ignoreComponents.Contains( componentName ) );
-                    if ( EditorGUI.EndChangeCheck( ) ) {
-                        if ( b ) {
-                            if ( ignoreComponents.Contains( componentName ) ) {
-                                ignoreComponents.Remove( componentName );
-                            }
-                        } else {
-                            ignoreComponents.Add( componentName );
-                        }
+        void DrawComponentFilter( ) {
+            if ( !firstComponents.Any( ) ) {
+                return;
+            }
+            using ( new EditorGUILayout.HorizontalScope( ) ) {
+                EditorGUILayout.LabelField( "Components:", EditorStyles.boldLabel );
+                if ( ignoreComponents.Count != 0 ) {
+                    if ( GUILayout.Button( "Reset Selection", GUILayout.Width( 100 ) ) ) {
+                        ignoreComponents.Clear( );
                     }
                 }
             }
+            foreach ( var item in firstComponents ) {
+                var rect = EditorGUILayout.GetControlRect();
+                var width = rect.width;
+
+                var icon = AssetPreview.GetMiniThumbnail(item);
+                rect.width = 15;
+                if ( icon != null ) {
+                    GUI.DrawTexture( rect, icon );
+                }
+
+                rect.x += rect.width;
+                rect.width = width - rect.width;
+                var componentName = item.GetType( ).Name;
+                EditorGUI.BeginChangeCheck( );
+                var b = EditorGUI.Toggle( rect, componentName, !ignoreComponents.Contains( componentName ) );
+                if ( EditorGUI.EndChangeCheck( ) ) {
+                    if ( b ) {
+                        if ( ignoreComponents.Contains( componentName ) ) {
+                            ignoreComponents.Remove( componentName );
+                        }
+                    } else {
+                        ignoreComponents.Add( componentName );
+                    }
+                }
+            }
+        }
+
+        void DrawActionButtons( ) {
+            PrefabWindowUtility.DrawSeparator( );
+            if ( !isOverwritable ) {
+                EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
+            }
+            var tempColor = GUI.backgroundColor;
+            GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
+            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
+                if ( GUILayout.Button( "Apply Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "Apply", "子オブジェクトをPrefabに Apply してもよろしいですか？\n\nAre you sure you want to APPLY children objects to Prefab?", "Apply", "No" ) ) {
+                    log.Clear( );
+                    ModifyPrefab( ModifyMode.Apply );
+                }
+            }
+            GUI.backgroundColor = tempColor;
+            if ( GUILayout.Button( "Revert Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトをRevertしてもよろしいですか？\n\nAre you sure you want to Revert children objects to Prefab?", "Yes", "No" ) ) {
+                log.Clear( );
+                ModifyPrefab( ModifyMode.Revert );
+            }
+            if ( GUILayout.Button( "Revert Same Value Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトの同じ値をRevertしてもよろしいですか？\n\nAre you sure you want to Revert Same Value children objects to Prefab?", "Yes", "No" ) ) {
+                log.Clear( );
+                ModifyPrefab( ModifyMode.RevertSameValue );
+            }
+        }
+
+        void DrawLogSection( ) {
+            scroll_log = EditorGUILayout.BeginScrollView( scroll_log, GUILayout.MaxHeight( 200 ) );
+            foreach ( var item in log ) {
+                EditorGUILayout.LabelField( item );
+            }
+            EditorGUILayout.EndScrollView( );
+        }
+        #endregion
+
+        private void OnGUI( ) {
+            if ( EditorApplication.isPlaying ) {
+                EditorGUILayout.HelpBox( "Playモード中は使用できません。\nCannot be used during Play mode.", MessageType.Warning );
+                return;
+            }
+            if ( GUILayout.Button( "Refresh", GUILayout.Width( 100 ) ) ) {
+                UpdateModifiedList( );
+            }
+            if ( selectedObj == null || EditorUtility.IsPersistent( selectedObj ) ) {
+                EditorGUILayout.HelpBox( "シーン上にあるGameObjectを選択してください。\nSelect a GameObject on the scene.", MessageType.Warning );
+                return;
+            }
+            if ( rootObj == null ) {
+                EditorGUILayout.HelpBox( "prefabに属しているオブジェクトを選択してください。\nSelect the objects belonging to the prefab.", MessageType.Warning );
+                return;
+            }
+
+            DrawPrefabInfo( );
+            DrawFilterToggles( );
+            PrefabWindowUtility.DrawSeparator( );
+            DrawConfirmOptions( );
+
+            PrefabWindowUtility.DrawSeparator( 3 );
+            scroll = EditorGUILayout.BeginScrollView( scroll );
+            DrawComponentFilter( );
 
             bool any = false;
             if ( addGameObjects && addedObjectsList.Any( ) ) {
                 any = true;
-                DrawSeparator( );
+                PrefabWindowUtility.DrawSeparator( );
                 EditorGUILayout.LabelField( "Added GameObjects:", EditorStyles.boldLabel );
                 foreach ( var item in addedObjectsList ) {
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
@@ -595,7 +623,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             if ( addComponents && addedComponentsList.Any( ) ) {
                 any = true;
-                DrawSeparator( );
+                PrefabWindowUtility.DrawSeparator( );
                 EditorGUILayout.LabelField( "Added Components:", EditorStyles.boldLabel );
                 foreach ( var item in addedComponentsList ) {
                     if ( ignoreComponents.Contains( item.instanceComponent.GetType( ).Name ) ) {
@@ -613,7 +641,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #if UNITY_2022_1_OR_NEWER
             if ( removeGameObjects && removedObjectsList.Any( ) ) {
                 any = true;
-                DrawSeparator( );
+                PrefabWindowUtility.DrawSeparator( );
                 EditorGUILayout.LabelField( "Removed GameObjects:", EditorStyles.boldLabel );
                 foreach ( var item in removedObjectsList ) {
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
@@ -632,7 +660,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #endif
             if ( removeComponents && removedComponentsList.Any( ) ) {
                 any = true;
-                DrawSeparator( );
+                PrefabWindowUtility.DrawSeparator( );
                 EditorGUILayout.LabelField( "Removed Components:", EditorStyles.boldLabel );
                 foreach ( var item in removedComponentsList ) {
                     if ( ignoreComponents.Contains( item.assetComponent.GetType( ).Name ) ) {
@@ -649,7 +677,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             if ( objectOverrides && objectsOverridesList.Any( ) ) {
                 any = true;
-                DrawSeparator( );
+                PrefabWindowUtility.DrawSeparator( );
                 EditorGUILayout.LabelField( "Object Overrides:", EditorStyles.boldLabel );
                 foreach ( var item in objectsOverridesList ) {
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
@@ -687,7 +715,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             if ( componentOverrides && componentsOverridesList.Any( ) ) {
                 any = true;
-                DrawSeparator( );
+                PrefabWindowUtility.DrawSeparator( );
                 EditorGUILayout.LabelField( "Component Overrides:", EditorStyles.boldLabel );
                 foreach ( var item in componentsOverridesList ) {
                     if ( ignoreComponents.Contains( item.instanceObject.GetType( ).Name ) ) {
@@ -727,7 +755,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             var itemSerializedObject = new SerializedObject( item.instanceObject );
                             var itemProp = itemSerializedObject.FindProperty( modify.propertyPath );
                             using ( new EditorGUILayout.HorizontalScope( ) ) {
-                                var match_blendShape = regex_blendShape.Match( modify.propertyPath );
+                                var match_blendShape = PrefabWindowUtility.BlendShapeRegex.Match( modify.propertyPath );
                                 if ( match_blendShape.Success ) {
                                     var blendShapeIndex = int.Parse( match_blendShape.Groups[1].Value );
                                     var skinnedMeshRenderer = item.instanceObject as SkinnedMeshRenderer;
@@ -756,7 +784,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                                 RevertSameValueButton( itemSerializedObject, originalSerializedObject, modify );
                             }
                         }
-                        DrawSeparator( );
+                        PrefabWindowUtility.DrawSeparator( );
                     }
                     EditorGUI.indentLevel--;
                 }
@@ -766,32 +794,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 EditorGUILayout.HelpBox( "変更された値はありません。\nThere are no changes.", MessageType.Info );
             }
 
-            DrawSeparator( );
-            if ( !isOverwritable ) {
-                EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
-            }
-            var tempColor = GUI.backgroundColor;
-            GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
-            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
-                if ( GUILayout.Button( "Apply Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "Apply", "子オブジェクトをPrefabに Apply してもよろしいですか？\n\nAre you sure you want to APPLY children objects to Prefab?", "Apply", "No" ) ) {
-                    log.Clear( );
-                    ModifyPrefab( ModifyMode.Apply );
-                }
-            }
-            GUI.backgroundColor = tempColor;
-            if ( GUILayout.Button( "Revert Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトをRevertしてもよろしいですか？\n\nAre you sure you want to Revert children objects to Prefab?", "Yes", "No" ) ) {
-                log.Clear( );
-                ModifyPrefab( ModifyMode.Revert );
-            }
-            if ( GUILayout.Button( "Revert Same Value Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトの同じ値をRevertしてもよろしいですか？\n\nAre you sure you want to Revert Same Value children objects to Prefab?", "Yes", "No" ) ) {
-                log.Clear( );
-                ModifyPrefab( ModifyMode.RevertSameValue );
-            }
-            scroll_log = EditorGUILayout.BeginScrollView( scroll_log, GUILayout.MaxHeight( 200 ) );
-            foreach ( var item in log ) {
-                EditorGUILayout.LabelField( item );
-            }
-            EditorGUILayout.EndScrollView( );
+            DrawActionButtons( );
+            DrawLogSection( );
         }
     }
 }
