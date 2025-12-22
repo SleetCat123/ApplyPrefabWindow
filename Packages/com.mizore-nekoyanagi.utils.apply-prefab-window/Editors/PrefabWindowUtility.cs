@@ -40,6 +40,46 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             rect.height = height;
             EditorGUI.DrawRect( rect, new Color( 0.5f, 0.5f, 0.5f, 1 ) );
         }
+
+        /// <summary>
+        /// BlendShapeプロパティパスからラベルを生成
+        /// </summary>
+        /// <param name="propertyPath">プロパティパス</param>
+        /// <param name="skinnedMeshRenderer">SkinnedMeshRenderer（BlendShape名取得用）</param>
+        /// <returns>ラベル用GUIContent</returns>
+        public static GUIContent GetPropertyLabel( string propertyPath, Object instanceObject ) {
+            var match = BlendShapeRegex.Match( propertyPath );
+            if ( match.Success && instanceObject is SkinnedMeshRenderer skinnedMeshRenderer ) {
+                var blendShapeIndex = int.Parse( match.Groups[1].Value );
+                var blendShapeName = skinnedMeshRenderer.sharedMesh.GetBlendShapeName( blendShapeIndex );
+                var label = $"BlendShape[{blendShapeIndex}]: {blendShapeName}";
+                var tooltip = $"{propertyPath}: {blendShapeName}";
+                return new GUIContent( label, tooltip );
+            }
+            return new GUIContent( propertyPath, propertyPath );
+        }
+
+        /// <summary>
+        /// プロパティ値を描画（nullの場合は"null"を表示）
+        /// </summary>
+        public static void DrawPropertyValue( SerializedProperty prop ) {
+            if ( prop == null ) {
+                EditorGUILayout.LabelField( "null" );
+            } else {
+                EditorGUILayout.PropertyField( prop, GUIContent.none, true );
+            }
+        }
+
+        /// <summary>
+        /// プロパティ比較を描画（original -> instance）
+        /// </summary>
+        public static void DrawPropertyComparison( SerializedProperty originalProp, SerializedProperty instanceProp ) {
+            EditorGUI.BeginDisabledGroup( true );
+            DrawPropertyValue( originalProp );
+            EditorGUILayout.LabelField( " -> ", GUILayout.Width( 50 ) );
+            DrawPropertyValue( instanceProp );
+            EditorGUI.EndDisabledGroup( );
+        }
     }
 }
 #endif

@@ -358,9 +358,10 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             UpdateModifiedList( );
             return true;
         }
+        static readonly GUIContent RevertSameValueContent = new GUIContent( "Revert Same Value", "prefabファイルと同じ値をRevertします" );
+
         bool RevertSameValueButton( ObjectOverride item ) {
-            var content = new GUIContent( "Revert Same Value", "prefabファイルと同じ値をRevertします" );
-            if ( !GUILayout.Button( content, GUILayout.Width( 120 ) ) ) {
+            if ( !GUILayout.Button( RevertSameValueContent, GUILayout.Width( 120 ) ) ) {
                 return false;
             }
             var sameValues = GetSameValues( item );
@@ -381,8 +382,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             return true;
         }
         bool RevertSameValueButton( SerializedObject instance, SerializedObject original, PropertyModification modification ) {
-            var content = new GUIContent( "Revert Same Value", "prefabファイルと同じ値をRevertします" );
-            if ( !GUILayout.Button( content, GUILayout.Width( 120 ) ) ) {
+            if ( !GUILayout.Button( RevertSameValueContent, GUILayout.Width( 120 ) ) ) {
                 return false;
             }
             var instanceProp = instance.FindProperty( modification.propertyPath );
@@ -698,12 +698,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             var itemSerializedObject = new SerializedObject( item.instanceObject );
                             var itemProp = itemSerializedObject.FindProperty( modify.propertyPath );
                             using ( new EditorGUILayout.HorizontalScope( ) ) {
-                                EditorGUILayout.LabelField( new GUIContent( modify.propertyPath, modify.propertyPath ) );
-                                EditorGUI.BeginDisabledGroup( true );
-                                EditorGUILayout.PropertyField( originalProp, GUIContent.none, true );
-                                EditorGUILayout.LabelField( " -> ", GUILayout.Width( 50 ) );
-                                EditorGUILayout.PropertyField( itemProp, GUIContent.none, true );
-                                EditorGUI.EndDisabledGroup( );
+                                EditorGUILayout.LabelField( PrefabWindowUtility.GetPropertyLabel( modify.propertyPath, item.instanceObject ) );
+                                PrefabWindowUtility.DrawPropertyComparison( originalProp, itemProp );
                                 ApplyButton( itemProp, prefabFilePath );
                                 RevertButton( itemProp );
                                 RevertSameValueButton( itemSerializedObject, originalSerializedObject, modify );
@@ -755,30 +751,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             var itemSerializedObject = new SerializedObject( item.instanceObject );
                             var itemProp = itemSerializedObject.FindProperty( modify.propertyPath );
                             using ( new EditorGUILayout.HorizontalScope( ) ) {
-                                var match_blendShape = PrefabWindowUtility.BlendShapeRegex.Match( modify.propertyPath );
-                                if ( match_blendShape.Success ) {
-                                    var blendShapeIndex = int.Parse( match_blendShape.Groups[1].Value );
-                                    var skinnedMeshRenderer = item.instanceObject as SkinnedMeshRenderer;
-                                    var blendShapeName = skinnedMeshRenderer.sharedMesh.GetBlendShapeName( blendShapeIndex );
-                                    var blendShapeLabel = $"BlendShape[{blendShapeIndex}]: {blendShapeName}";
-                                    var blendShapeLabel2 = $"{modify.propertyPath}: {blendShapeName}";
-                                    EditorGUILayout.LabelField( new GUIContent( blendShapeLabel, blendShapeLabel2 ) );
-                                } else {
-                                    EditorGUILayout.LabelField( new GUIContent( modify.propertyPath, modify.propertyPath ) );
-                                }
-                                EditorGUI.BeginDisabledGroup( true );
-                                if ( originalProp == null ) {
-                                    EditorGUILayout.LabelField( "null" );
-                                } else {
-                                    EditorGUILayout.PropertyField( originalProp, GUIContent.none, true );
-                                }
-                                EditorGUILayout.LabelField( " -> ", GUILayout.Width( 50 ) );
-                                if ( itemProp == null ) {
-                                    EditorGUILayout.LabelField( "null" );
-                                } else {
-                                    EditorGUILayout.PropertyField( itemProp, GUIContent.none, true );
-                                }
-                                EditorGUI.EndDisabledGroup( );
+                                EditorGUILayout.LabelField( PrefabWindowUtility.GetPropertyLabel( modify.propertyPath, item.instanceObject ) );
+                                PrefabWindowUtility.DrawPropertyComparison( originalProp, itemProp );
                                 ApplyButton( itemProp, prefabFilePath );
                                 RevertButton( itemProp );
                                 RevertSameValueButton( itemSerializedObject, originalSerializedObject, modify );
