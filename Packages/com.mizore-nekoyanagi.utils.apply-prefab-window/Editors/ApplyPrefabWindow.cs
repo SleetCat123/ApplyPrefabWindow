@@ -609,8 +609,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             bool any = false;
             if ( addGameObjects && addedObjectsList.Any( ) ) {
                 any = true;
-                PrefabWindowUtility.DrawSeparator( );
-                EditorGUILayout.LabelField( "Added GameObjects:", EditorStyles.boldLabel );
+                PrefabWindowUtility.DrawSectionHeader( "Added GameObjects:" );
                 foreach ( var item in addedObjectsList ) {
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
                         using ( new EditorGUI.DisabledScope( true ) ) {
@@ -623,8 +622,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             if ( addComponents && addedComponentsList.Any( ) ) {
                 any = true;
-                PrefabWindowUtility.DrawSeparator( );
-                EditorGUILayout.LabelField( "Added Components:", EditorStyles.boldLabel );
+                PrefabWindowUtility.DrawSectionHeader( "Added Components:" );
                 foreach ( var item in addedComponentsList ) {
                     if ( ignoreComponents.Contains( item.instanceComponent.GetType( ).Name ) ) {
                         continue;
@@ -641,8 +639,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #if UNITY_2022_1_OR_NEWER
             if ( removeGameObjects && removedObjectsList.Any( ) ) {
                 any = true;
-                PrefabWindowUtility.DrawSeparator( );
-                EditorGUILayout.LabelField( "Removed GameObjects:", EditorStyles.boldLabel );
+                PrefabWindowUtility.DrawSectionHeader( "Removed GameObjects:" );
                 foreach ( var item in removedObjectsList ) {
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
                         var objName = item.assetGameObject.name;
@@ -660,8 +657,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #endif
             if ( removeComponents && removedComponentsList.Any( ) ) {
                 any = true;
-                PrefabWindowUtility.DrawSeparator( );
-                EditorGUILayout.LabelField( "Removed Components:", EditorStyles.boldLabel );
+                PrefabWindowUtility.DrawSectionHeader( "Removed Components:" );
                 foreach ( var item in removedComponentsList ) {
                     if ( ignoreComponents.Contains( item.assetComponent.GetType( ).Name ) ) {
                         continue;
@@ -677,8 +673,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             if ( objectOverrides && objectsOverridesList.Any( ) ) {
                 any = true;
-                PrefabWindowUtility.DrawSeparator( );
-                EditorGUILayout.LabelField( "Object Overrides:", EditorStyles.boldLabel );
+                PrefabWindowUtility.DrawSectionHeader( "Object Overrides:" );
                 foreach ( var item in objectsOverridesList ) {
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
                         using ( new EditorGUI.DisabledScope( true ) ) {
@@ -711,8 +706,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             if ( componentOverrides && componentsOverridesList.Any( ) ) {
                 any = true;
-                PrefabWindowUtility.DrawSeparator( );
-                EditorGUILayout.LabelField( "Component Overrides:", EditorStyles.boldLabel );
+                PrefabWindowUtility.DrawSectionHeader( "Component Overrides:" );
                 foreach ( var item in componentsOverridesList ) {
                     if ( ignoreComponents.Contains( item.instanceObject.GetType( ).Name ) ) {
                         continue;

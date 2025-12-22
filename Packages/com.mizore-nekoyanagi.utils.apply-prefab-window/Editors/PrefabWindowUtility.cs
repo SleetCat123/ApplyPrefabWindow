@@ -80,6 +80,14 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             DrawPropertyValue( instanceProp );
             EditorGUI.EndDisabledGroup( );
         }
+
+        /// <summary>
+        /// セクションヘッダーを描画
+        /// </summary>
+        public static void DrawSectionHeader( string title ) {
+            DrawSeparator( );
+            EditorGUILayout.LabelField( title, EditorStyles.boldLabel );
+        }
     }
 }
 #endif
