@@ -509,81 +509,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         }
 
         #region Draw Methods
-        void DrawPrefabInfo( ) {
-            using ( new EditorGUILayout.HorizontalScope( ) ) {
-                EditorGUILayout.PrefixLabel( "Root" );
-                var icon = AssetPreview.GetMiniThumbnail( rootObj );
-                var rect = EditorGUILayout.GetControlRect( );
-                if ( GUI.Button( rect, new GUIContent( rootObj.name, icon ), EditorStyles.objectField ) ) {
-                    EditorGUIUtility.PingObject( rootObj );
-                    Selection.activeObject = rootObj;
-                }
-            }
-            using ( new EditorGUILayout.HorizontalScope( ) ) {
-                EditorGUILayout.PrefixLabel( "Prefab" );
-                if ( GUILayout.Button( prefabFilePath, EditorStyles.objectField ) ) {
-                    EditorGUIUtility.PingObject( prefabFileAsset );
-                }
-            }
-            EditorGUILayout.LabelField( "Prefab Type", prefabTypeStr );
-
-            // Prefab Variant階層表示（2層以上の場合のみ表示）
-            if ( prefabHierarchy.Count > 1 ) {
-                foldoutPrefabHierarchy = EditorGUILayout.Foldout( foldoutPrefabHierarchy, $"Prefab Hierarchy ({prefabHierarchy.Count} layers)", true );
-                if ( foldoutPrefabHierarchy ) {
-                    EditorGUI.indentLevel++;
-                    for ( int i = 0; i < prefabHierarchy.Count; i++ ) {
-                        var layer = prefabHierarchy[i];
-                        var isCurrentPrefab = ( i == prefabHierarchy.Count - 1 );
-                        var typeLabel = PrefabWindowUtility.GetPrefabTypeShortName( layer.type );
-                        var prefix = isCurrentPrefab ? "  └ " : "  │ ";
-                        if ( i == 0 ) {
-                            prefix = "  ";
-                        }
-
-                        using ( new EditorGUILayout.HorizontalScope( ) ) {
-                            var icon = AssetPreview.GetMiniThumbnail( layer.prefabAsset );
-                            var displayName = $"{prefix}[{typeLabel}] {layer.prefabAsset.name}";
-                            var style = isCurrentPrefab ? EditorStyles.boldLabel : EditorStyles.label;
-                            var rect = EditorGUILayout.GetControlRect( );
-                            if ( GUI.Button( rect, new GUIContent( displayName, icon, layer.path ), style ) ) {
-                                EditorGUIUtility.PingObject( layer.prefabAsset );
-                            }
-                        }
-                    }
-                    EditorGUI.indentLevel--;
-                }
-            }
-
-            PrefabWindowUtility.DrawSeparator( );
-            using ( new EditorGUILayout.HorizontalScope( ) ) {
-                EditorGUILayout.PrefixLabel( "Selected" );
-                var icon = AssetPreview.GetMiniThumbnail( selectedObj );
-                var rect = EditorGUILayout.GetControlRect( );
-                if ( GUI.Button( rect, new GUIContent( selectedObj.name, icon ), EditorStyles.objectField ) ) {
-                    EditorGUIUtility.PingObject( selectedObj );
-                }
-            }
-            if ( !isOverwritable ) {
-                EditorGUILayout.HelpBox( MSG_CANNOT_APPLY_NOT_SAVED, MessageType.Warning );
-            }
-        }
-
-        void DrawFilterToggles( ) {
-            EditorGUI.BeginChangeCheck( );
-            addGameObjects = EditorGUILayout.Toggle( "Add GameObjects", addGameObjects );
-            addComponents = EditorGUILayout.Toggle( "Add Components", addComponents );
-#if UNITY_2022_1_OR_NEWER
-            removeGameObjects = EditorGUILayout.Toggle( "Remove GameObjects", removeGameObjects );
-#endif
-            removeComponents = EditorGUILayout.Toggle( "Remove Components", removeComponents );
-            objectOverrides = EditorGUILayout.Toggle( "Object Overrides", objectOverrides );
-            componentOverrides = EditorGUILayout.Toggle( "Component Overrides", componentOverrides );
-            if ( EditorGUI.EndChangeCheck( ) ) {
-                UpdateModifiedList( );
-            }
-        }
-
         void DrawConfirmOptions( ) {
             confirmWhenApply = EditorGUILayout.Toggle( "Confirm When Apply", confirmWhenApply );
             confirmWhenRevert = EditorGUILayout.Toggle( "Confirm When Revert", confirmWhenRevert );
@@ -626,38 +551,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                     }
                 }
             }
-        }
-
-        void DrawActionButtons( ) {
-            PrefabWindowUtility.DrawSeparator( );
-            if ( !isOverwritable ) {
-                EditorGUILayout.HelpBox( MSG_CANNOT_APPLY_NOT_SAVED, MessageType.Warning );
-            }
-            var tempColor = GUI.backgroundColor;
-            GUI.backgroundColor = APPLY_BUTTON_COLOR;
-            using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
-                if ( GUILayout.Button( "Apply Children", GUILayout.Height( BUTTON_HEIGHT_LARGE ) ) && EditorUtility.DisplayDialog( "Apply", "子オブジェクトをPrefabに Apply してもよろしいですか？\n\nAre you sure you want to APPLY children objects to Prefab?", "Apply", "No" ) ) {
-                    log.Clear( );
-                    ModifyPrefab( ModifyMode.Apply );
-                }
-            }
-            GUI.backgroundColor = tempColor;
-            if ( GUILayout.Button( "Revert Children", GUILayout.Height( BUTTON_HEIGHT_LARGE ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトをRevertしてもよろしいですか？\n\nAre you sure you want to Revert children objects to Prefab?", "Yes", "No" ) ) {
-                log.Clear( );
-                ModifyPrefab( ModifyMode.Revert );
-            }
-            if ( GUILayout.Button( "Revert Same Value Children", GUILayout.Height( BUTTON_HEIGHT_LARGE ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトの同じ値をRevertしてもよろしいですか？\n\nAre you sure you want to Revert Same Value children objects to Prefab?", "Yes", "No" ) ) {
-                log.Clear( );
-                ModifyPrefab( ModifyMode.RevertSameValue );
-            }
-        }
-
-        void DrawLogSection( ) {
-            scroll_log = EditorGUILayout.BeginScrollView( scroll_log, GUILayout.MaxHeight( LOG_SCROLL_MAX_HEIGHT ) );
-            foreach ( var item in log ) {
-                EditorGUILayout.LabelField( item );
-            }
-            EditorGUILayout.EndScrollView( );
         }
 
         #region Split Layout Methods
