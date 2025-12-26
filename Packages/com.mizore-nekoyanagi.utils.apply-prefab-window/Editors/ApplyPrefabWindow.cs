@@ -8,6 +8,21 @@ using System.Runtime.InteropServices;
 
 namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
     public class ApplyPrefabWindow : EditorWindow {
+        // UIカラー定数
+        private static readonly Color APPLY_BUTTON_COLOR = new Color( 0.6f, 0.8f, 1 );
+        private static readonly Color UNSELECTED_BUTTON_COLOR = Color.gray;
+
+        // UIサイズ定数
+        private const float BUTTON_WIDTH_SMALL = 50f;
+        private const float BUTTON_WIDTH_MEDIUM = 100f;
+        private const float BUTTON_WIDTH_LARGE = 120f;
+        private const float BUTTON_HEIGHT_LARGE = 40f;
+        private const float LOG_SCROLL_MAX_HEIGHT = 200f;
+        private const float TOGGLE_BUTTON_WIDTH = 20f;
+
+        // メッセージ定数
+        private const string MSG_CANNOT_APPLY_NOT_SAVED = "prefabファイルとして保存されていないオブジェクトはApplyできません。";
+
         Vector2 scroll;
         Vector2 scroll_log;
         List<string> log = new List<string>();
@@ -246,8 +261,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             item.Revert( );
                             break;
                         case ModifyMode.RevertSameValue:
-                            bool b = RevertSameValue( item );
-                            if ( b ) {
+                            bool wasReverted = RevertSameValue( item );
+                            if ( wasReverted ) {
                                 log.Add( item.instanceObject.ToString( ) );
                             }
                             break;
@@ -272,8 +287,8 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                             item.Revert( );
                             break;
                         case ModifyMode.RevertSameValue:
-                            bool b = RevertSameValue( item );
-                            if ( b ) {
+                            bool wasComponentReverted = RevertSameValue( item );
+                            if ( wasComponentReverted ) {
                                 log.Add( item.instanceObject.ToString( ) );
                             }
                             break;
@@ -292,10 +307,10 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         }
         bool DrawApplyButtonGUI( ) {
             var tempColor = GUI.backgroundColor;
-            GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
+            GUI.backgroundColor = APPLY_BUTTON_COLOR;
             bool clicked;
             using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
-                clicked = GUILayout.Button( "Apply", GUILayout.Width( 50 ) );
+                clicked = GUILayout.Button( "Apply", GUILayout.Width( BUTTON_WIDTH_SMALL ) );
             }
             GUI.backgroundColor = tempColor;
             return clicked;
@@ -316,7 +331,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         }
 
         bool RevertButton( Object target, PrefabOverride item ) {
-            if ( !GUILayout.Button( "Revert", GUILayout.Width( 50 ) ) ) {
+            if ( !GUILayout.Button( "Revert", GUILayout.Width( BUTTON_WIDTH_SMALL ) ) ) {
                 return false;
             }
             if ( confirmWhenRevert ) {
@@ -345,7 +360,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         }
 
         bool RevertButton( SerializedProperty prop ) {
-            if ( !GUILayout.Button( "Revert", GUILayout.Width( 50 ) ) ) {
+            if ( !GUILayout.Button( "Revert", GUILayout.Width( BUTTON_WIDTH_SMALL ) ) ) {
                 return false;
             }
             if ( confirmWhenRevert ) {
@@ -361,7 +376,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         static readonly GUIContent RevertSameValueContent = new GUIContent( "Revert Same Value", "prefabファイルと同じ値をRevertします" );
 
         bool RevertSameValueButton( ObjectOverride item ) {
-            if ( !GUILayout.Button( RevertSameValueContent, GUILayout.Width( 120 ) ) ) {
+            if ( !GUILayout.Button( RevertSameValueContent, GUILayout.Width( BUTTON_WIDTH_LARGE ) ) ) {
                 return false;
             }
             var sameValues = GetSameValues( item );
@@ -382,7 +397,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             return true;
         }
         bool RevertSameValueButton( SerializedObject instance, SerializedObject original, PropertyModification modification ) {
-            if ( !GUILayout.Button( RevertSameValueContent, GUILayout.Width( 120 ) ) ) {
+            if ( !GUILayout.Button( RevertSameValueContent, GUILayout.Width( BUTTON_WIDTH_LARGE ) ) ) {
                 return false;
             }
             var instanceProp = instance.FindProperty( modification.propertyPath );
@@ -484,7 +499,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 }
             }
             if ( !isOverwritable ) {
-                EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
+                EditorGUILayout.HelpBox( MSG_CANNOT_APPLY_NOT_SAVED, MessageType.Warning );
             }
         }
 
@@ -515,7 +530,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             using ( new EditorGUILayout.HorizontalScope( ) ) {
                 EditorGUILayout.LabelField( "Components:", EditorStyles.boldLabel );
                 if ( ignoreComponents.Count != 0 ) {
-                    if ( GUILayout.Button( "Reset Selection", GUILayout.Width( 100 ) ) ) {
+                    if ( GUILayout.Button( "Reset Selection", GUILayout.Width( BUTTON_WIDTH_MEDIUM ) ) ) {
                         ignoreComponents.Clear( );
                     }
                 }
@@ -534,9 +549,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 rect.width = width - rect.width;
                 var componentName = item.GetType( ).Name;
                 EditorGUI.BeginChangeCheck( );
-                var b = EditorGUI.Toggle( rect, componentName, !ignoreComponents.Contains( componentName ) );
+                var isComponentEnabled = EditorGUI.Toggle( rect, componentName, !ignoreComponents.Contains( componentName ) );
                 if ( EditorGUI.EndChangeCheck( ) ) {
-                    if ( b ) {
+                    if ( isComponentEnabled ) {
                         if ( ignoreComponents.Contains( componentName ) ) {
                             ignoreComponents.Remove( componentName );
                         }
@@ -550,29 +565,29 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         void DrawActionButtons( ) {
             PrefabWindowUtility.DrawSeparator( );
             if ( !isOverwritable ) {
-                EditorGUILayout.HelpBox( "prefabファイルとして保存されていないオブジェクトはApplyできません。", MessageType.Warning );
+                EditorGUILayout.HelpBox( MSG_CANNOT_APPLY_NOT_SAVED, MessageType.Warning );
             }
             var tempColor = GUI.backgroundColor;
-            GUI.backgroundColor = new Color( 0.6f, 0.8f, 1 );
+            GUI.backgroundColor = APPLY_BUTTON_COLOR;
             using ( new EditorGUI.DisabledGroupScope( !isOverwritable ) ) {
-                if ( GUILayout.Button( "Apply Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "Apply", "子オブジェクトをPrefabに Apply してもよろしいですか？\n\nAre you sure you want to APPLY children objects to Prefab?", "Apply", "No" ) ) {
+                if ( GUILayout.Button( "Apply Children", GUILayout.Height( BUTTON_HEIGHT_LARGE ) ) && EditorUtility.DisplayDialog( "Apply", "子オブジェクトをPrefabに Apply してもよろしいですか？\n\nAre you sure you want to APPLY children objects to Prefab?", "Apply", "No" ) ) {
                     log.Clear( );
                     ModifyPrefab( ModifyMode.Apply );
                 }
             }
             GUI.backgroundColor = tempColor;
-            if ( GUILayout.Button( "Revert Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトをRevertしてもよろしいですか？\n\nAre you sure you want to Revert children objects to Prefab?", "Yes", "No" ) ) {
+            if ( GUILayout.Button( "Revert Children", GUILayout.Height( BUTTON_HEIGHT_LARGE ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトをRevertしてもよろしいですか？\n\nAre you sure you want to Revert children objects to Prefab?", "Yes", "No" ) ) {
                 log.Clear( );
                 ModifyPrefab( ModifyMode.Revert );
             }
-            if ( GUILayout.Button( "Revert Same Value Children", GUILayout.Height( 40 ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトの同じ値をRevertしてもよろしいですか？\n\nAre you sure you want to Revert Same Value children objects to Prefab?", "Yes", "No" ) ) {
+            if ( GUILayout.Button( "Revert Same Value Children", GUILayout.Height( BUTTON_HEIGHT_LARGE ) ) && EditorUtility.DisplayDialog( "", "子オブジェクトの同じ値をRevertしてもよろしいですか？\n\nAre you sure you want to Revert Same Value children objects to Prefab?", "Yes", "No" ) ) {
                 log.Clear( );
                 ModifyPrefab( ModifyMode.RevertSameValue );
             }
         }
 
         void DrawLogSection( ) {
-            scroll_log = EditorGUILayout.BeginScrollView( scroll_log, GUILayout.MaxHeight( 200 ) );
+            scroll_log = EditorGUILayout.BeginScrollView( scroll_log, GUILayout.MaxHeight( LOG_SCROLL_MAX_HEIGHT ) );
             foreach ( var item in log ) {
                 EditorGUILayout.LabelField( item );
             }
@@ -585,7 +600,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 EditorGUILayout.HelpBox( "Playモード中は使用できません。\nCannot be used during Play mode.", MessageType.Warning );
                 return;
             }
-            if ( GUILayout.Button( "Refresh", GUILayout.Width( 100 ) ) ) {
+            if ( GUILayout.Button( "Refresh", GUILayout.Width( BUTTON_WIDTH_MEDIUM ) ) ) {
                 UpdateModifiedList( );
             }
             if ( selectedObj == null || EditorUtility.IsPersistent( selectedObj ) ) {
@@ -713,16 +728,16 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                     }
                     using ( new EditorGUILayout.HorizontalScope( ) ) {
                         if ( selectedComponent == item.instanceObject ) {
-                            if ( GUILayout.Button( "", GUILayout.Width( 20 ) ) ) {
+                            if ( GUILayout.Button( "", GUILayout.Width( TOGGLE_BUTTON_WIDTH ) ) ) {
                                 selectedComponent = null;
                             }
                         } else {
-                            var c = GUI.color;
-                            GUI.color = Color.gray;
-                            if ( GUILayout.Button( "", GUILayout.Width( 20 ) ) ) {
+                            var originalColor = GUI.color;
+                            GUI.color = UNSELECTED_BUTTON_COLOR;
+                            if ( GUILayout.Button( "", GUILayout.Width( TOGGLE_BUTTON_WIDTH ) ) ) {
                                 selectedComponent = item.instanceObject;
                             }
-                            GUI.color = c;
+                            GUI.color = originalColor;
                         }
                         using ( new EditorGUI.DisabledScope( true ) ) {
                             EditorGUILayout.ObjectField( item.instanceObject, typeof( Object ), true );

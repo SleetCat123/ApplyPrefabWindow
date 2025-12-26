@@ -8,6 +8,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
     /// ApplyPrefabWindow用のstaticユーティリティ
     /// </summary>
     internal static class PrefabWindowUtility {
+        // UIカラー定数
+        public static readonly Color SEPARATOR_COLOR = new Color( 0.5f, 0.5f, 0.5f, 1 );
+
         /// <summary>
         /// BlendShapeプロパティパスを解析するための正規表現
         /// </summary>
@@ -38,7 +41,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             rect = EditorGUI.IndentedRect( rect );
             rect.y += rect.height / 2 - height / 2;
             rect.height = height;
-            EditorGUI.DrawRect( rect, new Color( 0.5f, 0.5f, 0.5f, 1 ) );
+            EditorGUI.DrawRect( rect, SEPARATOR_COLOR );
         }
 
         /// <summary>
