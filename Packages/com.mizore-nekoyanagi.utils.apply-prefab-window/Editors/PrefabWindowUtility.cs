@@ -91,6 +91,20 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             DrawSeparator( );
             EditorGUILayout.LabelField( title, EditorStyles.boldLabel );
         }
+
+        /// <summary>
+        /// 折り畳み可能なセクションヘッダーを描画
+        /// </summary>
+        /// <param name="title">セクションタイトル</param>
+        /// <param name="foldout">現在の折り畳み状態</param>
+        /// <param name="itemCount">項目数（タイトルに表示）</param>
+        /// <returns>新しい折り畳み状態</returns>
+        public static bool DrawFoldableSectionHeader( string title, bool foldout, int itemCount = -1 ) {
+            DrawSeparator( );
+            var displayTitle = itemCount >= 0 ? $"{title} ({itemCount})" : title;
+            return EditorGUILayout.Foldout( foldout, displayTitle, true, EditorStyles.foldoutHeader );
+        }
     }
 }
+
 #endif
