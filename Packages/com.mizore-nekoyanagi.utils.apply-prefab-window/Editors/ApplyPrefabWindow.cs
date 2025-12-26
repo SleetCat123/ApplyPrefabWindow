@@ -38,6 +38,22 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         float leftPanelWidth;
         bool isDraggingDivider;
         List<string> log = new List<string>();
+
+        // キャッシング用フィールド
+        bool isListDirty = true;
+        GameObject cachedRootObj;
+        GameObject cachedSelectedObj;
+        Dictionary<Object, SerializedObject> serializedObjectCache = new Dictionary<Object, SerializedObject>();
+
+        // リストキャッシュ
+        List<AddedGameObject> cachedAddedGameObjects;
+        List<AddedComponent> cachedAddedComponents;
+        List<RemovedComponent> cachedRemovedComponents;
+        List<ObjectOverride> cachedObjectOverrides;
+        List<ObjectOverride> cachedComponentOverrides;
+#if UNITY_2022_1_OR_NEWER
+        List<RemovedGameObject> cachedRemovedGameObjects;
+#endif
         List<Component> firstComponents = new List<Component>();
         HashSet<string> ignoreComponents = new HashSet<string>();
         IEnumerable<AddedGameObject> addedObjectsList = new List<AddedGameObject>();
@@ -115,6 +131,36 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #endif
             selectedComponent = null;
             propertyModifications.Clear( );
+            ClearCache( );
+        }
+
+        void ClearCache( ) {
+            serializedObjectCache.Clear( );
+            cachedAddedGameObjects = null;
+            cachedAddedComponents = null;
+            cachedRemovedComponents = null;
+            cachedObjectOverrides = null;
+            cachedComponentOverrides = null;
+#if UNITY_2022_1_OR_NEWER
+            cachedRemovedGameObjects = null;
+#endif
+            isListDirty = true;
+        }
+
+        void MarkDirty( ) {
+            isListDirty = true;
+            ClearCache( );
+        }
+
+        SerializedObject GetCachedSerializedObject( Object obj ) {
+            if ( obj == null ) return null;
+            if ( !serializedObjectCache.TryGetValue( obj, out var cached ) ) {
+                cached = new SerializedObject( obj );
+                serializedObjectCache[obj] = cached;
+            } else {
+                cached.Update( );
+            }
+            return cached;
         }
 
         public void UpdateModifiedList( ) {
@@ -126,6 +172,14 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 ClearModifiedList( );
                 return;
             }
+
+            // オブジェクトが変更された場合はキャッシュをクリア
+            if ( cachedRootObj != rootObj || cachedSelectedObj != selectedObj ) {
+                ClearCache( );
+                cachedRootObj = rootObj;
+                cachedSelectedObj = selectedObj;
+            }
+
             prefabType = PrefabUtility.GetPrefabAssetType( rootObj );
             prefabTypeStr = prefabType.ToString( );
             prefabFilePath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot( rootObj );
@@ -188,7 +242,63 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 }
             }
             firstComponents.Sort( ( a, b ) => Comparer<string>.Default.Compare( a.GetType( ).Name, b.GetType( ).Name ) );
+
+            // リストキャッシュをクリア（次回取得時に再構築）
+            cachedAddedGameObjects = null;
+            cachedAddedComponents = null;
+            cachedRemovedComponents = null;
+            cachedObjectOverrides = null;
+            cachedComponentOverrides = null;
+#if UNITY_2022_1_OR_NEWER
+            cachedRemovedGameObjects = null;
+#endif
+            isListDirty = false;
         }
+
+        // キャッシュ付きリスト取得メソッド
+        List<AddedGameObject> GetCachedAddedGameObjects( ) {
+            if ( cachedAddedGameObjects == null ) {
+                cachedAddedGameObjects = addedObjectsList.ToList( );
+            }
+            return cachedAddedGameObjects;
+        }
+
+        List<AddedComponent> GetCachedAddedComponents( ) {
+            if ( cachedAddedComponents == null ) {
+                cachedAddedComponents = addedComponentsList.Where( v => !ignoreComponents.Contains( v.instanceComponent.GetType( ).Name ) ).ToList( );
+            }
+            return cachedAddedComponents;
+        }
+
+        List<RemovedComponent> GetCachedRemovedComponents( ) {
+            if ( cachedRemovedComponents == null ) {
+                cachedRemovedComponents = removedComponentsList.Where( v => !ignoreComponents.Contains( v.assetComponent.GetType( ).Name ) ).ToList( );
+            }
+            return cachedRemovedComponents;
+        }
+
+        List<ObjectOverride> GetCachedObjectOverrides( ) {
+            if ( cachedObjectOverrides == null ) {
+                cachedObjectOverrides = objectsOverridesList.ToList( );
+            }
+            return cachedObjectOverrides;
+        }
+
+        List<ObjectOverride> GetCachedComponentOverrides( ) {
+            if ( cachedComponentOverrides == null ) {
+                cachedComponentOverrides = componentsOverridesList.Where( v => !ignoreComponents.Contains( v.instanceObject.GetType( ).Name ) ).ToList( );
+            }
+            return cachedComponentOverrides;
+        }
+
+#if UNITY_2022_1_OR_NEWER
+        List<RemovedGameObject> GetCachedRemovedGameObjects( ) {
+            if ( cachedRemovedGameObjects == null ) {
+                cachedRemovedGameObjects = removedObjectsList.ToList( );
+            }
+            return cachedRemovedGameObjects;
+        }
+#endif
 
         enum ModifyMode {
             Apply, Revert, RevertSameValue
@@ -523,6 +633,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 if ( ignoreComponents.Count != 0 ) {
                     if ( GUILayout.Button( "Reset Selection", GUILayout.Width( BUTTON_WIDTH_MEDIUM ) ) ) {
                         ignoreComponents.Clear( );
+                        ClearFilteredListCache( );
                     }
                 }
             }
@@ -549,8 +660,15 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                     } else {
                         ignoreComponents.Add( componentName );
                     }
+                    ClearFilteredListCache( );
                 }
             }
+        }
+
+        void ClearFilteredListCache( ) {
+            cachedAddedComponents = null;
+            cachedRemovedComponents = null;
+            cachedComponentOverrides = null;
         }
 
         #region Split Layout Methods
@@ -648,25 +766,34 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         }
 
         void DrawChangesList( ) {
-            int totalCount = 0;
-            if ( addGameObjects ) totalCount += addedObjectsList.Count( );
-            if ( addComponents ) totalCount += addedComponentsList.Where( v => !ignoreComponents.Contains( v.instanceComponent.GetType( ).Name ) ).Count( );
+            // キャッシュされたリストを使用してカウント
+            var addedGOList = addGameObjects ? GetCachedAddedGameObjects( ) : null;
+            var addedCompList = addComponents ? GetCachedAddedComponents( ) : null;
+            var removedCompList = removeComponents ? GetCachedRemovedComponents( ) : null;
+            var objOverrideList = objectOverrides ? GetCachedObjectOverrides( ) : null;
+            var compOverrideList = componentOverrides ? GetCachedComponentOverrides( ) : null;
 #if UNITY_2022_1_OR_NEWER
-            if ( removeGameObjects ) totalCount += removedObjectsList.Count( );
+            var removedGOList = removeGameObjects ? GetCachedRemovedGameObjects( ) : null;
 #endif
-            if ( removeComponents ) totalCount += removedComponentsList.Where( v => !ignoreComponents.Contains( v.assetComponent.GetType( ).Name ) ).Count( );
-            if ( objectOverrides ) totalCount += objectsOverridesList.Count( );
-            if ( componentOverrides ) totalCount += componentsOverridesList.Where( v => !ignoreComponents.Contains( v.instanceObject.GetType( ).Name ) ).Count( );
+
+            int totalCount = 0;
+            if ( addedGOList != null ) totalCount += addedGOList.Count;
+            if ( addedCompList != null ) totalCount += addedCompList.Count;
+#if UNITY_2022_1_OR_NEWER
+            if ( removedGOList != null ) totalCount += removedGOList.Count;
+#endif
+            if ( removedCompList != null ) totalCount += removedCompList.Count;
+            if ( objOverrideList != null ) totalCount += objOverrideList.Count;
+            if ( compOverrideList != null ) totalCount += compOverrideList.Count;
 
             EditorGUILayout.LabelField( $"Changes ({totalCount})", EditorStyles.boldLabel );
 
             // Added GameObjects
-            if ( addGameObjects && addedObjectsList.Any( ) ) {
-                var addedList = addedObjectsList.ToList( );
-                foldoutAddedGameObjects = EditorGUILayout.Foldout( foldoutAddedGameObjects, $"Added GameObjects ({addedList.Count})", true );
+            if ( addedGOList != null && addedGOList.Count > 0 ) {
+                foldoutAddedGameObjects = EditorGUILayout.Foldout( foldoutAddedGameObjects, $"Added GameObjects ({addedGOList.Count})", true );
                 if ( foldoutAddedGameObjects ) {
                     EditorGUI.indentLevel++;
-                    foreach ( var item in addedList ) {
+                    foreach ( var item in addedGOList ) {
                         DrawChangeListItem( item.instanceGameObject, item.instanceGameObject, item );
                     }
                     EditorGUI.indentLevel--;
@@ -674,28 +801,24 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
 
             // Added Components
-            if ( addComponents && addedComponentsList.Any( ) ) {
-                var filteredList = addedComponentsList.Where( v => !ignoreComponents.Contains( v.instanceComponent.GetType( ).Name ) ).ToList( );
-                if ( filteredList.Any( ) ) {
-                    foldoutAddedComponents = EditorGUILayout.Foldout( foldoutAddedComponents, $"Added Components ({filteredList.Count})", true );
-                    if ( foldoutAddedComponents ) {
-                        EditorGUI.indentLevel++;
-                        foreach ( var item in filteredList ) {
-                            DrawChangeListItem( item.instanceComponent, item.instanceComponent, item );
-                        }
-                        EditorGUI.indentLevel--;
+            if ( addedCompList != null && addedCompList.Count > 0 ) {
+                foldoutAddedComponents = EditorGUILayout.Foldout( foldoutAddedComponents, $"Added Components ({addedCompList.Count})", true );
+                if ( foldoutAddedComponents ) {
+                    EditorGUI.indentLevel++;
+                    foreach ( var item in addedCompList ) {
+                        DrawChangeListItem( item.instanceComponent, item.instanceComponent, item );
                     }
+                    EditorGUI.indentLevel--;
                 }
             }
 
 #if UNITY_2022_1_OR_NEWER
             // Removed GameObjects
-            if ( removeGameObjects && removedObjectsList.Any( ) ) {
-                var removedObjList = removedObjectsList.ToList( );
-                foldoutRemovedGameObjects = EditorGUILayout.Foldout( foldoutRemovedGameObjects, $"Removed GameObjects ({removedObjList.Count})", true );
+            if ( removedGOList != null && removedGOList.Count > 0 ) {
+                foldoutRemovedGameObjects = EditorGUILayout.Foldout( foldoutRemovedGameObjects, $"Removed GameObjects ({removedGOList.Count})", true );
                 if ( foldoutRemovedGameObjects ) {
                     EditorGUI.indentLevel++;
-                    foreach ( var item in removedObjList ) {
+                    foreach ( var item in removedGOList ) {
                         DrawChangeListItem( item.assetGameObject, item.assetGameObject, item );
                     }
                     EditorGUI.indentLevel--;
@@ -704,27 +827,23 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #endif
 
             // Removed Components
-            if ( removeComponents && removedComponentsList.Any( ) ) {
-                var filteredRemovedList = removedComponentsList.Where( v => !ignoreComponents.Contains( v.assetComponent.GetType( ).Name ) ).ToList( );
-                if ( filteredRemovedList.Any( ) ) {
-                    foldoutRemovedComponents = EditorGUILayout.Foldout( foldoutRemovedComponents, $"Removed Components ({filteredRemovedList.Count})", true );
-                    if ( foldoutRemovedComponents ) {
-                        EditorGUI.indentLevel++;
-                        foreach ( var item in filteredRemovedList ) {
-                            DrawChangeListItem( item.assetComponent, item.assetComponent, item );
-                        }
-                        EditorGUI.indentLevel--;
+            if ( removedCompList != null && removedCompList.Count > 0 ) {
+                foldoutRemovedComponents = EditorGUILayout.Foldout( foldoutRemovedComponents, $"Removed Components ({removedCompList.Count})", true );
+                if ( foldoutRemovedComponents ) {
+                    EditorGUI.indentLevel++;
+                    foreach ( var item in removedCompList ) {
+                        DrawChangeListItem( item.assetComponent, item.assetComponent, item );
                     }
+                    EditorGUI.indentLevel--;
                 }
             }
 
             // Object Overrides
-            if ( objectOverrides && objectsOverridesList.Any( ) ) {
-                var objOverridesList = objectsOverridesList.ToList( );
-                foldoutObjectOverrides = EditorGUILayout.Foldout( foldoutObjectOverrides, $"Object Overrides ({objOverridesList.Count})", true );
+            if ( objOverrideList != null && objOverrideList.Count > 0 ) {
+                foldoutObjectOverrides = EditorGUILayout.Foldout( foldoutObjectOverrides, $"Object Overrides ({objOverrideList.Count})", true );
                 if ( foldoutObjectOverrides ) {
                     EditorGUI.indentLevel++;
-                    foreach ( var item in objOverridesList ) {
+                    foreach ( var item in objOverrideList ) {
                         bool isSelected = selectedObjectOverride == item.instanceObject;
                         DrawOverrideListItem( item.instanceObject, isSelected, ( ) => {
                             selectedObjectOverride = isSelected ? null : item.instanceObject;
@@ -736,21 +855,18 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
 
             // Component Overrides
-            if ( componentOverrides && componentsOverridesList.Any( ) ) {
-                var filteredCompOverridesList = componentsOverridesList.Where( v => !ignoreComponents.Contains( v.instanceObject.GetType( ).Name ) ).ToList( );
-                if ( filteredCompOverridesList.Any( ) ) {
-                    foldoutComponentOverrides = EditorGUILayout.Foldout( foldoutComponentOverrides, $"Component Overrides ({filteredCompOverridesList.Count})", true );
-                    if ( foldoutComponentOverrides ) {
-                        EditorGUI.indentLevel++;
-                        foreach ( var item in filteredCompOverridesList ) {
-                            bool isSelected = selectedComponent == item.instanceObject;
-                            DrawOverrideListItem( item.instanceObject, isSelected, ( ) => {
-                                selectedComponent = isSelected ? null : item.instanceObject;
-                                selectedObjectOverride = null;
-                            }, item );
-                        }
-                        EditorGUI.indentLevel--;
+            if ( compOverrideList != null && compOverrideList.Count > 0 ) {
+                foldoutComponentOverrides = EditorGUILayout.Foldout( foldoutComponentOverrides, $"Component Overrides ({compOverrideList.Count})", true );
+                if ( foldoutComponentOverrides ) {
+                    EditorGUI.indentLevel++;
+                    foreach ( var item in compOverrideList ) {
+                        bool isSelected = selectedComponent == item.instanceObject;
+                        DrawOverrideListItem( item.instanceObject, isSelected, ( ) => {
+                            selectedComponent = isSelected ? null : item.instanceObject;
+                            selectedObjectOverride = null;
+                        }, item );
                     }
+                    EditorGUI.indentLevel--;
                 }
             }
         }
@@ -918,14 +1034,15 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 
                 PrefabWindowUtility.DrawSeparator( );
 
-                // プロパティ一覧
+                // プロパティ一覧（キャッシュされたSerializedObjectを使用）
                 var original = targetOverride.GetAssetObject( );
                 List<PropertyModification> list;
                 if ( propertyModifications.TryGetValue( original, out list ) ) {
+                    var originalSerializedObject = GetCachedSerializedObject( original );
+                    var itemSerializedObject = GetCachedSerializedObject( targetOverride.instanceObject );
+
                     foreach ( var modify in list ) {
-                        var originalSerializedObject = new SerializedObject( original );
                         var originalProp = originalSerializedObject.FindProperty( modify.propertyPath );
-                        var itemSerializedObject = new SerializedObject( targetOverride.instanceObject );
                         var itemProp = itemSerializedObject.FindProperty( modify.propertyPath );
 
                         using ( new EditorGUILayout.VerticalScope( EditorStyles.helpBox ) ) {

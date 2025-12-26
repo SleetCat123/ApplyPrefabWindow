@@ -9,13 +9,14 @@
 - change: ヘッダー部分をコンパクト化
 - change: ログセクションを右パネル下部に移動
 - change: 左パネル幅の設定を永続化
+- perf: リストとSerializedObjectのキャッシング最適化
 
 ## [1.2.0] (2025-12-26)
 - add: セクション折り畳み機能を追加（全カテゴリで項目数表示付き）
 - add: Object Overridesにプロパティ選択機能を追加（Component Overridesと同様のトグル操作）
 - add: Prefab Variant層構造の可視化機能を追加（継承チェーンをツリー表示）
 
-## [1.1.2] (2024-
+## [1.1.2]
 - add: Component Overridesのプロパティ表示でSkinnedMeshRendererのBlendShape名を表示するようにした
 - change: ウィンドウを開くメニューの場所を`Mizore -> Apply Prefab Window`から`Mizore -> Prefab Utils -> Apply Prefab Window`に変更
 - change: ボタンの高さを少し小さくした
