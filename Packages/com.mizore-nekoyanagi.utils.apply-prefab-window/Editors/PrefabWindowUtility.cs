@@ -2,8 +2,24 @@
 using UnityEditor;
 using UnityEngine;
 using System.Text.RegularExpressions;
+using System.Collections.Generic;
 
 namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
+    /// <summary>
+    /// Prefab階層の1レイヤーを表す構造体
+    /// </summary>
+    internal struct PrefabHierarchyLayer {
+        public GameObject prefabAsset;
+        public string path;
+        public PrefabAssetType type;
+
+        public PrefabHierarchyLayer( GameObject prefab, string assetPath, PrefabAssetType assetType ) {
+            prefabAsset = prefab;
+            path = assetPath;
+            type = assetType;
+        }
+    }
+
     /// <summary>
     /// ApplyPrefabWindow用のstaticユーティリティ
     /// </summary>
@@ -103,6 +119,50 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             DrawSeparator( );
             var displayTitle = itemCount >= 0 ? $"{title} ({itemCount})" : title;
             return EditorGUILayout.Foldout( foldout, displayTitle, true, EditorStyles.foldoutHeader );
+        }
+
+        /// <summary>
+        /// Prefab Variantの継承チェーンを取得（ルートから現在のPrefabまで）
+        /// </summary>
+        /// <param name="prefabAsset">対象のPrefabアセット</param>
+        /// <returns>継承チェーン（ルートが先頭、現在のPrefabが末尾）</returns>
+        public static List<PrefabHierarchyLayer> GetPrefabHierarchy( GameObject prefabAsset ) {
+            var hierarchy = new List<PrefabHierarchyLayer>( );
+            if ( prefabAsset == null ) {
+                return hierarchy;
+            }
+
+            var current = prefabAsset;
+            while ( current != null ) {
+                var path = AssetDatabase.GetAssetPath( current );
+                var type = PrefabUtility.GetPrefabAssetType( current );
+                hierarchy.Insert( 0, new PrefabHierarchyLayer( current, path, type ) );
+
+                var parent = PrefabUtility.GetCorrespondingObjectFromSource( current );
+                if ( parent == current ) {
+                    break;
+                }
+                current = parent;
+            }
+            return hierarchy;
+        }
+
+        /// <summary>
+        /// PrefabAssetTypeを短い表示名に変換
+        /// </summary>
+        public static string GetPrefabTypeShortName( PrefabAssetType type ) {
+            switch ( type ) {
+                case PrefabAssetType.Regular:
+                    return "Prefab";
+                case PrefabAssetType.Variant:
+                    return "Variant";
+                case PrefabAssetType.Model:
+                    return "Model";
+                case PrefabAssetType.MissingAsset:
+                    return "Missing";
+                default:
+                    return type.ToString( );
+            }
         }
     }
 }

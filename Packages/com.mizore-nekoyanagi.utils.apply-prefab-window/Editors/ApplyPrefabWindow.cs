@@ -59,6 +59,10 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #if UNITY_2022_1_OR_NEWER
         bool foldoutRemovedGameObjects = true;
 #endif
+        bool foldoutPrefabHierarchy = true;
+
+        // Prefab階層情報
+        List<PrefabHierarchyLayer> prefabHierarchy = new List<PrefabHierarchyLayer>( );
 
         string prefabFilePath;
         GameObject prefabFileAsset;
@@ -103,6 +107,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             prefabTypeStr = prefabType.ToString( );
             prefabFilePath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot( rootObj );
             prefabFileAsset = AssetDatabase.LoadAssetAtPath<GameObject>( prefabFilePath );
+            prefabHierarchy = PrefabWindowUtility.GetPrefabHierarchy( prefabFileAsset );
             isOverwritable = prefabType == PrefabAssetType.Variant || prefabType == PrefabAssetType.Regular;
             if ( addGameObjects ) {
                 addedObjectsList = PrefabUtility.GetAddedGameObjects( rootObj );
@@ -498,6 +503,35 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 }
             }
             EditorGUILayout.LabelField( "Prefab Type", prefabTypeStr );
+
+            // Prefab Variant階層表示（2層以上の場合のみ表示）
+            if ( prefabHierarchy.Count > 1 ) {
+                foldoutPrefabHierarchy = EditorGUILayout.Foldout( foldoutPrefabHierarchy, $"Prefab Hierarchy ({prefabHierarchy.Count} layers)", true );
+                if ( foldoutPrefabHierarchy ) {
+                    EditorGUI.indentLevel++;
+                    for ( int i = 0; i < prefabHierarchy.Count; i++ ) {
+                        var layer = prefabHierarchy[i];
+                        var isCurrentPrefab = ( i == prefabHierarchy.Count - 1 );
+                        var typeLabel = PrefabWindowUtility.GetPrefabTypeShortName( layer.type );
+                        var prefix = isCurrentPrefab ? "  └ " : "  │ ";
+                        if ( i == 0 ) {
+                            prefix = "  ";
+                        }
+
+                        using ( new EditorGUILayout.HorizontalScope( ) ) {
+                            var icon = AssetPreview.GetMiniThumbnail( layer.prefabAsset );
+                            var displayName = $"{prefix}[{typeLabel}] {layer.prefabAsset.name}";
+                            var style = isCurrentPrefab ? EditorStyles.boldLabel : EditorStyles.label;
+                            var rect = EditorGUILayout.GetControlRect( );
+                            if ( GUI.Button( rect, new GUIContent( displayName, icon, layer.path ), style ) ) {
+                                EditorGUIUtility.PingObject( layer.prefabAsset );
+                            }
+                        }
+                    }
+                    EditorGUI.indentLevel--;
+                }
+            }
+
             PrefabWindowUtility.DrawSeparator( );
             using ( new EditorGUILayout.HorizontalScope( ) ) {
                 EditorGUILayout.PrefixLabel( "Selected" );
