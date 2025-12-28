@@ -164,6 +164,83 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                     return type.ToString( );
             }
         }
+
+        /// <summary>
+        /// PropertyModificationをターゲットオブジェクトごとにグループ化
+        /// </summary>
+        public static Dictionary<Object, List<PropertyModification>> GroupPropertyModificationsByTarget( PropertyModification[] modifications ) {
+            var result = new Dictionary<Object, List<PropertyModification>>( );
+            if ( modifications == null ) return result;
+
+            foreach ( var item in modifications ) {
+                if ( item.target == null ) continue;
+
+                if ( !result.TryGetValue( item.target, out var list ) ) {
+                    list = new List<PropertyModification>( );
+                    result.Add( item.target, list );
+                }
+                list.Add( item );
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// コンポーネントリストから重複する型を排除し、型名でソート
+        /// </summary>
+        public static List<Component> GetUniqueComponentTypesSorted( IEnumerable<Component> components ) {
+            var result = new List<Component>( );
+            foreach ( var item in components ) {
+                if ( item == null ) continue;
+                if ( !result.Any( v => v.GetType( ) == item.GetType( ) ) ) {
+                    result.Add( item );
+                }
+            }
+            result.Sort( ( a, b ) => System.Collections.Generic.Comparer<string>.Default.Compare( a.GetType( ).Name, b.GetType( ).Name ) );
+            return result;
+        }
+
+        /// <summary>
+        /// ObjectOverrideでPrefabアセットと同じ値を持つプロパティを取得
+        /// </summary>
+        public static List<SerializedProperty> GetSameValueProperties(
+            ObjectOverride componentOverride,
+            Dictionary<Object, List<PropertyModification>> propertyModifications ) {
+            if ( componentOverride == null ) return null;
+
+            var original = componentOverride.GetAssetObject( );
+            if ( !propertyModifications.TryGetValue( original, out var list ) ) {
+                return null;
+            }
+
+            var sameValues = new List<SerializedProperty>( );
+            var instanceSerializedObject = new SerializedObject( componentOverride.instanceObject );
+            var assetSerializedObject = new SerializedObject( original );
+
+            foreach ( var item in list ) {
+                var instanceProp = instanceSerializedObject.FindProperty( item.propertyPath );
+                var assetProp = assetSerializedObject.FindProperty( item.propertyPath );
+                if ( instanceProp == null || assetProp == null ) continue;
+
+                if ( SerializedProperty.DataEquals( instanceProp, assetProp ) ) {
+                    sameValues.Add( instanceProp );
+                }
+            }
+            return sameValues;
+        }
+
+        /// <summary>
+        /// GameObjectの階層パスを取得（rootObjまで）
+        /// </summary>
+        public static string GetGameObjectPath( GameObject go, GameObject rootObj ) {
+            if ( go == null ) return "";
+            var path = go.name;
+            var parent = go.transform.parent;
+            while ( parent != null && parent.gameObject != rootObj ) {
+                path = parent.name + "/" + path;
+                parent = parent.parent;
+            }
+            return path;
+        }
     }
 }
 

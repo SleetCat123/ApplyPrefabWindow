@@ -1,6 +1,7 @@
 ﻿#if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using System.Linq;
 
@@ -222,26 +223,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 }
             }
             var modifications = PrefabUtility.GetPropertyModifications( rootObj );
-            propertyModifications.Clear( );
-            foreach ( var item in modifications ) {
-                if ( item.target == null ) {
-                    continue;
-                }
-                List<PropertyModification> list;
-                if ( !propertyModifications.TryGetValue( item.target, out list ) ) {
-                    list = new List<PropertyModification>( );
-                    propertyModifications.Add( item.target, list );
-                }
-                list.Add( item );
-            }
+            propertyModifications = PrefabWindowUtility.GroupPropertyModificationsByTarget( modifications );
 
-            firstComponents.Clear( );
-            foreach ( var item in modifiedComponents ) {
-                if ( !firstComponents.Any( v => v.GetType( ) == item.GetType( ) ) ) {
-                    firstComponents.Add( item );
-                }
-            }
-            firstComponents.Sort( ( a, b ) => Comparer<string>.Default.Compare( a.GetType( ).Name, b.GetType( ).Name ) );
+            firstComponents = PrefabWindowUtility.GetUniqueComponentTypesSorted( modifiedComponents );
 
             // リストキャッシュをクリア（次回取得時に再構築）
             cachedAddedGameObjects = null;
@@ -586,25 +570,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             UpdateModifiedList( );
         }
         List<SerializedProperty> GetSameValues( ObjectOverride componentOverride ) {
-            List<PropertyModification> list;
-            var original = componentOverride.GetAssetObject( );
-            if ( !propertyModifications.TryGetValue( original, out list ) ) {
-                return null;
-            }
-            List<SerializedProperty> sameValues = new List<SerializedProperty>( );
-            var instanceSerializedObject = new SerializedObject(  componentOverride.instanceObject );
-            var assetSerializedObject = new SerializedObject(  original );
-            foreach ( var item in list ) {
-                var instanceProp = instanceSerializedObject.FindProperty( item.propertyPath );
-                var assetProp = assetSerializedObject.FindProperty( item.propertyPath );
-                if ( instanceProp == null || assetProp == null ) {
-                    continue;
-                }
-                if ( SerializedProperty.DataEquals( instanceProp, assetProp ) ) {
-                    sameValues.Add( instanceProp );
-                }
-            }
-            return sameValues;
+            return PrefabWindowUtility.GetSameValueProperties( componentOverride, propertyModifications );
         }
         bool RevertSameValue( ObjectOverride componentOverride ) {
             var sameValues = GetSameValues( componentOverride );
@@ -1065,14 +1031,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         }
 
         string GetGameObjectPath( GameObject go ) {
-            if ( go == null ) return "";
-            var path = go.name;
-            var parent = go.transform.parent;
-            while ( parent != null && parent.gameObject != rootObj ) {
-                path = parent.name + "/" + path;
-                parent = parent.parent;
-            }
-            return path;
+            return PrefabWindowUtility.GetGameObjectPath( go, rootObj );
         }
 
         void DrawLogSectionCompact( ) {
@@ -1137,6 +1096,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             }
             GUILayout.EndArea( );
         }
+        #endregion
     }
 }
 #endif
