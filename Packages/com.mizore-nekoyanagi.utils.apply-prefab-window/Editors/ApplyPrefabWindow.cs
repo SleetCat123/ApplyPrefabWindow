@@ -1031,7 +1031,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 using ( new EditorGUILayout.HorizontalScope( ) ) {
                     foldoutObjectOverrides = EditorGUILayout.Foldout( foldoutObjectOverrides, $"Object Overrides ({objOverrideList.Count})", true );
                     GUILayout.FlexibleSpace( );
-                    DrawSectionApplyRevertButtons( "Object Overrides", null, objOverrideList );
+                    DrawSectionApplyRevertButtons<PrefabOverride>( "Object Overrides", null, objOverrideList );
                 }
                 if ( foldoutObjectOverrides ) {
                     EditorGUI.indentLevel++;
@@ -1051,7 +1051,7 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
                 using ( new EditorGUILayout.HorizontalScope( ) ) {
                     foldoutComponentOverrides = EditorGUILayout.Foldout( foldoutComponentOverrides, $"Component Overrides ({compOverrideList.Count})", true );
                     GUILayout.FlexibleSpace( );
-                    DrawSectionApplyRevertButtons( "Component Overrides", null, compOverrideList );
+                    DrawSectionApplyRevertButtons<PrefabOverride>( "Component Overrides", null, compOverrideList );
                 }
                 if ( foldoutComponentOverrides ) {
                     EditorGUI.indentLevel++;
