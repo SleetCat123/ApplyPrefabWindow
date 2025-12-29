@@ -12,19 +12,14 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         private readonly System.Diagnostics.Stopwatch profilingStopwatch = new System.Diagnostics.Stopwatch( );
         private double lastHeaderTime;
         private double lastLeftPanelTime;
-        private double lastRightPanelTime;
         private double lastTotalTime;
 
         // 詳細計測
         private int onGuiCallCount = 0;
-        private double lastGetThumbnailTime;
         private int getThumbnailCallCount = 0;
         private double lastDrawChangesListTime;
         private double lastGetCacheTime;
-        private double lastDrawItemsTime;
         private int totalItemCount = 0;
-        private double lastSerializedObjectTime;
-        private int serializedObjectCallCount = 0;
         private System.DateTime lastLogTime = System.DateTime.MinValue;
 
         // 詳細計測（セクション別）
@@ -70,7 +65,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
         List<string> log = new List<string>();
 
         // キャッシング用フィールド
-        bool isListDirty = true;
         GameObject cachedRootObj;
         GameObject cachedSelectedObj;
         Dictionary<Object, SerializedObject> serializedObjectCache = new Dictionary<Object, SerializedObject>();
@@ -137,7 +131,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #if UNITY_2022_1_OR_NEWER
         bool foldoutRemovedGameObjects = true;
 #endif
-        bool foldoutPrefabHierarchy = true;
 
         // Prefab階層情報
         List<PrefabHierarchyLayer> prefabHierarchy = new List<PrefabHierarchyLayer>( );
@@ -195,11 +188,9 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #if UNITY_2022_1_OR_NEWER
             cachedRemovedGameObjects = null;
 #endif
-            isListDirty = true;
         }
 
         void MarkDirty( ) {
-            isListDirty = true;
             ClearCache( );
         }
 
@@ -297,7 +288,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 #if UNITY_2022_1_OR_NEWER
             cachedRemovedGameObjects = null;
 #endif
-            isListDirty = false;
         }
 
         // キャッシュ付きリスト取得メソッド
@@ -1669,7 +1659,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
 
             if ( enableProfiling ) {
                 lastLeftPanelTime = profilingStopwatch.Elapsed.TotalMilliseconds;
-                lastRightPanelTime = 0;
                 lastTotalTime = lastHeaderTime + lastLeftPanelTime;
                 CheckAutoLog( );
             }
@@ -1712,7 +1701,6 @@ namespace MizoreNekoyanagi.PublishUtil.ApplyPrefab {
             autoLogStartTime = Time.realtimeSinceStartup;
             autoLogStartCallCount = onGuiCallCount;
             getThumbnailCallCount = 0;
-            serializedObjectCallCount = 0;
             Debug.Log( "[ApplyPrefabWindow] Auto profiling started - scroll now! (1 second)" );
         }
 
