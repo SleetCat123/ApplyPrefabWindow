@@ -1,0 +1,82 @@
+{
+  "ApplyPrefabWindow": {
+    "Buttons": {
+      "Refresh": "새로고침",
+      "ApplyAll": "모두 적용",
+      "RevertAll": "모두 되돌리기",
+      "RevertSame": "동일값 되돌리기",
+      "ExpandAll": "모두 펼치기",
+      "CollapseAll": "모두 접기",
+      "Reset": "초기화",
+      "Clear": "지우기",
+      "Apply": "A",
+      "Revert": "R"
+    },
+    "Tooltips": {
+      "RevertSameValue": "Revert Same Value - Prefab과 동일한 값의 프로퍼티만 되돌리기"
+    },
+    "Labels": {
+      "Root": "루트:",
+      "Prefab": "프리팹:",
+      "Hierarchy": "계층구조:",
+      "Selected": "선택됨:",
+      "Log": "로그",
+      "FilterNavigation": "필터 / 탐색",
+      "Components": "컴포넌트",
+      "Changes": "변경사항",
+      "Profile": "프로파일"
+    },
+    "Toggles": {
+      "ConfirmWhenApply": "적용 시 확인",
+      "ConfirmWhenRevert": "되돌리기 시 확인"
+    },
+    "Sections": {
+      "AddedGameObjects": "추가된 게임오브젝트",
+      "AddedComponents": "추가된 컴포넌트",
+      "RemovedGameObjects": "제거된 게임오브젝트",
+      "RemovedComponents": "제거된 컴포넌트",
+      "ObjectOverrides": "오브젝트 오버라이드",
+      "ComponentOverrides": "컴포넌트 오버라이드"
+    },
+    "Navigation": {
+      "AddedGO": "추가된 GO",
+      "AddedComp": "추가된 컴포넌트",
+      "RemovedGO": "제거된 GO",
+      "RemovedComp": "제거된 컴포넌트",
+      "ObjOverride": "Obj 오버라이드",
+      "CompOverride": "Comp 오버라이드"
+    },
+    "Dialogs": {
+      "ApplyAllChanges": "모든 변경사항을 프리팹에 적용하시겠습니까?",
+      "RevertAllChanges": "모든 변경사항을 되돌리시겠습니까?",
+      "RevertSameValue": "동일한 값을 되돌리시겠습니까?",
+      "Apply": "적용",
+      "Revert": "되돌리기",
+      "Yes": "예",
+      "No": "아니오",
+      "Cancel": "취소",
+      "ApplyItem": "적용하시겠습니까?\n\n{0}",
+      "RevertItem": "되돌리시겠습니까?\n\n{0}",
+      "ApplyProperty": "{0}을(를) 적용하시겠습니까?",
+      "RevertProperty": "{0}을(를) 되돌리시겠습니까?",
+      "ApplySection": "모든 {0}을(를) 적용하시겠습니까?",
+      "RevertSection": "모든 {0}을(를) 되돌리시겠습니까?"
+    },
+    "HelpBox": {
+      "PlayModeWarning": "플레이 모드에서는 사용할 수 없습니다.",
+      "SelectGameObject": "씬의 게임오브젝트를 선택해 주세요.",
+      "SelectPrefabObject": "프리팹에 속한 오브젝트를 선택해 주세요."
+    },
+    "Log": {
+      "NoSameValueProperties": "되돌릴 수 있는 동일값 프로퍼티가 없습니다",
+      "ConfirmRevertSameValue": "다음 {0}개의 동일값 프로퍼티를 되돌리시겠습니까?",
+      "ProfilingEnabled": "[ApplyPrefabWindow] 프로파일링 활성화 - 스크롤하거나 상호작용하여 메트릭 확인",
+      "AutoProfilingStarted": "[ApplyPrefabWindow] 자동 프로파일링 시작 - 지금 스크롤하세요! (1초)"
+    },
+    "Symbols": {
+      "Arrow": "→",
+      "Expanded": "▼",
+      "Collapsed": "▶"
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "ApplyPrefabWindow": {
+    "Buttons": {
+      "Refresh": "刷新",
+      "ApplyAll": "应用全部",
+      "RevertAll": "还原全部",
+      "RevertSame": "还原相同值",
+      "ExpandAll": "展开全部",
+      "CollapseAll": "折叠全部",
+      "Reset": "重置",
+      "Clear": "清除",
+      "Apply": "A",
+      "Revert": "R"
+    },
+    "Tooltips": {
+      "RevertSameValue": "Revert Same Value - 仅还原与Prefab值相同的属性"
+    },
+    "Labels": {
+      "Root": "根对象:",
+      "Prefab": "预制体:",
+      "Hierarchy": "层级:",
+      "Selected": "已选:",
+      "Log": "日志",
+      "FilterNavigation": "筛选 / 导航",
+      "Components": "组件",
+      "Changes": "更改",
+      "Profile": "性能分析"
+    },
+    "Toggles": {
+      "ConfirmWhenApply": "应用时确认",
+      "ConfirmWhenRevert": "还原时确认"
+    },
+    "Sections": {
+      "AddedGameObjects": "添加的游戏对象",
+      "AddedComponents": "添加的组件",
+      "RemovedGameObjects": "移除的游戏对象",
+      "RemovedComponents": "移除的组件",
+      "ObjectOverrides": "对象覆盖",
+      "ComponentOverrides": "组件覆盖"
+    },
+    "Navigation": {
+      "AddedGO": "添加的GO",
+      "AddedComp": "添加的组件",
+      "RemovedGO": "移除的GO",
+      "RemovedComp": "移除的组件",
+      "ObjOverride": "对象覆盖",
+      "CompOverride": "组件覆盖"
+    },
+    "Dialogs": {
+      "ApplyAllChanges": "将所有更改应用到预制体？",
+      "RevertAllChanges": "还原所有更改？",
+      "RevertSameValue": "还原相同值？",
+      "Apply": "应用",
+      "Revert": "还原",
+      "Yes": "是",
+      "No": "否",
+      "Cancel": "取消",
+      "ApplyItem": "应用？\n\n{0}",
+      "RevertItem": "还原？\n\n{0}",
+      "ApplyProperty": "应用 {0}？",
+      "RevertProperty": "还原 {0}？",
+      "ApplySection": "应用所有 {0}？",
+      "RevertSection": "还原所有 {0}？"
+    },
+    "HelpBox": {
+      "PlayModeWarning": "在播放模式下无法使用。",
+      "SelectGameObject": "请选择场景中的游戏对象。",
+      "SelectPrefabObject": "请选择属于预制体的对象。"
+    },
+    "Log": {
+      "NoSameValueProperties": "没有可还原的相同值属性",
+      "ConfirmRevertSameValue": "是否还原以下 {0} 个相同值属性？",
+      "ProfilingEnabled": "[ApplyPrefabWindow] 已启用性能分析 - 滚动或交互以查看指标",
+      "AutoProfilingStarted": "[ApplyPrefabWindow] 自动性能分析已开始 - 现在滚动！(1秒)"
+    },
+    "Symbols": {
+      "Arrow": "→",
+      "Expanded": "▼",
+      "Collapsed": "▶"
+    }
+  }
+}

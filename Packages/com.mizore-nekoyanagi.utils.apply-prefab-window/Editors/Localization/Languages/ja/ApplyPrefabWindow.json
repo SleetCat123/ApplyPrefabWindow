@@ -1,0 +1,82 @@
+{
+  "ApplyPrefabWindow": {
+    "Buttons": {
+      "Refresh": "Refresh",
+      "ApplyAll": "Apply All",
+      "RevertAll": "Revert All",
+      "RevertSame": "Revert Same",
+      "ExpandAll": "Expand All",
+      "CollapseAll": "Collapse All",
+      "Reset": "Reset",
+      "Clear": "Clear",
+      "Apply": "A",
+      "Revert": "R"
+    },
+    "Tooltips": {
+      "RevertSameValue": "Revert Same Value - Prefabと同じ値のプロパティのみRevert"
+    },
+    "Labels": {
+      "Root": "Root:",
+      "Prefab": "Prefab:",
+      "Hierarchy": "Hierarchy:",
+      "Selected": "Selected:",
+      "Log": "Log",
+      "FilterNavigation": "Filter / Navigation",
+      "Components": "Components",
+      "Changes": "Changes",
+      "Profile": "Profile"
+    },
+    "Toggles": {
+      "ConfirmWhenApply": "Confirm When Apply",
+      "ConfirmWhenRevert": "Confirm When Revert"
+    },
+    "Sections": {
+      "AddedGameObjects": "Added GameObjects",
+      "AddedComponents": "Added Components",
+      "RemovedGameObjects": "Removed GameObjects",
+      "RemovedComponents": "Removed Components",
+      "ObjectOverrides": "Object Overrides",
+      "ComponentOverrides": "Component Overrides"
+    },
+    "Navigation": {
+      "AddedGO": "Added GO",
+      "AddedComp": "Added Comp",
+      "RemovedGO": "Removed GO",
+      "RemovedComp": "Removed Comp",
+      "ObjOverride": "Obj Override",
+      "CompOverride": "Comp Override"
+    },
+    "Dialogs": {
+      "ApplyAllChanges": "Apply all changes to Prefab?",
+      "RevertAllChanges": "Revert all changes?",
+      "RevertSameValue": "Revert same value?",
+      "Apply": "Apply",
+      "Revert": "Revert",
+      "Yes": "Yes",
+      "No": "No",
+      "Cancel": "Cancel",
+      "ApplyItem": "Apply?\n\n{0}",
+      "RevertItem": "Revert?\n\n{0}",
+      "ApplyProperty": "Apply {0}?",
+      "RevertProperty": "Revert {0}?",
+      "ApplySection": "Apply all {0}?",
+      "RevertSection": "Revert all {0}?"
+    },
+    "HelpBox": {
+      "PlayModeWarning": "Playモード中は使用できません。\nCannot be used during Play mode.",
+      "SelectGameObject": "シーン上にあるGameObjectを選択してください。\nSelect a GameObject on the scene.",
+      "SelectPrefabObject": "prefabに属しているオブジェクトを選択してください。\nSelect the objects belonging to the prefab."
+    },
+    "Log": {
+      "NoSameValueProperties": "Revert可能な同値プロパティがありません",
+      "ConfirmRevertSameValue": "以下の{0}件の同値プロパティをRevertしますか？",
+      "ProfilingEnabled": "[ApplyPrefabWindow] Profiling enabled - scroll or interact to see metrics",
+      "AutoProfilingStarted": "[ApplyPrefabWindow] Auto profiling started - scroll now! (1 second)"
+    },
+    "Symbols": {
+      "Arrow": "→",
+      "Expanded": "▼",
+      "Collapsed": "▶"
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "ApplyPrefabWindow": {
+    "Buttons": {
+      "Refresh": "重新整理",
+      "ApplyAll": "套用全部",
+      "RevertAll": "還原全部",
+      "RevertSame": "還原相同值",
+      "ExpandAll": "展開全部",
+      "CollapseAll": "摺疊全部",
+      "Reset": "重設",
+      "Clear": "清除",
+      "Apply": "A",
+      "Revert": "R"
+    },
+    "Tooltips": {
+      "RevertSameValue": "Revert Same Value - 僅還原與Prefab值相同的屬性"
+    },
+    "Labels": {
+      "Root": "根物件:",
+      "Prefab": "預製物件:",
+      "Hierarchy": "階層:",
+      "Selected": "已選:",
+      "Log": "日誌",
+      "FilterNavigation": "篩選 / 導覽",
+      "Components": "元件",
+      "Changes": "變更",
+      "Profile": "效能分析"
+    },
+    "Toggles": {
+      "ConfirmWhenApply": "套用時確認",
+      "ConfirmWhenRevert": "還原時確認"
+    },
+    "Sections": {
+      "AddedGameObjects": "新增的遊戲物件",
+      "AddedComponents": "新增的元件",
+      "RemovedGameObjects": "移除的遊戲物件",
+      "RemovedComponents": "移除的元件",
+      "ObjectOverrides": "物件覆寫",
+      "ComponentOverrides": "元件覆寫"
+    },
+    "Navigation": {
+      "AddedGO": "新增的GO",
+      "AddedComp": "新增的元件",
+      "RemovedGO": "移除的GO",
+      "RemovedComp": "移除的元件",
+      "ObjOverride": "物件覆寫",
+      "CompOverride": "元件覆寫"
+    },
+    "Dialogs": {
+      "ApplyAllChanges": "將所有變更套用至預製物件？",
+      "RevertAllChanges": "還原所有變更？",
+      "RevertSameValue": "還原相同值？",
+      "Apply": "套用",
+      "Revert": "還原",
+      "Yes": "是",
+      "No": "否",
+      "Cancel": "取消",
+      "ApplyItem": "套用？\n\n{0}",
+      "RevertItem": "還原？\n\n{0}",
+      "ApplyProperty": "套用 {0}？",
+      "RevertProperty": "還原 {0}？",
+      "ApplySection": "套用所有 {0}？",
+      "RevertSection": "還原所有 {0}？"
+    },
+    "HelpBox": {
+      "PlayModeWarning": "在播放模式下無法使用。",
+      "SelectGameObject": "請選擇場景中的遊戲物件。",
+      "SelectPrefabObject": "請選擇屬於預製物件的物件。"
+    },
+    "Log": {
+      "NoSameValueProperties": "沒有可還原的相同值屬性",
+      "ConfirmRevertSameValue": "是否還原以下 {0} 個相同值屬性？",
+      "ProfilingEnabled": "[ApplyPrefabWindow] 已啟用效能分析 - 捲動或互動以查看指標",
+      "AutoProfilingStarted": "[ApplyPrefabWindow] 自動效能分析已開始 - 現在捲動！(1秒)"
+    },
+    "Symbols": {
+      "Arrow": "→",
+      "Expanded": "▼",
+      "Collapsed": "▶"
+    }
+  }
+}
