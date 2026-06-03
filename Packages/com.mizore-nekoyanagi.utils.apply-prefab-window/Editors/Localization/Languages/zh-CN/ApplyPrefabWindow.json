@@ -10,7 +10,8 @@
       "Reset": "重置",
       "Clear": "清除",
       "Apply": "A",
-      "Revert": "R"
+      "Revert": "R",
+      "Select": "选择"
     },
     "Tooltips": {
       "RevertSameValue": "Revert Same Value - 仅还原与Prefab值相同的属性"
@@ -19,6 +20,7 @@
       "Root": "根对象:",
       "Prefab": "预制体:",
       "Hierarchy": "层级:",
+      "ApplyTo": "应用到:",
       "Selected": "已选:",
       "Log": "日志",
       "FilterNavigation": "筛选 / 导航",

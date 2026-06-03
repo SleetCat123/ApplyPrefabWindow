@@ -10,7 +10,8 @@
       "Reset": "Reset",
       "Clear": "Clear",
       "Apply": "A",
-      "Revert": "R"
+      "Revert": "R",
+      "Select": "Select"
     },
     "Tooltips": {
       "RevertSameValue": "Revert Same Value - Prefabと同じ値のプロパティのみRevert"
@@ -19,6 +20,7 @@
       "Root": "Root:",
       "Prefab": "Prefab:",
       "Hierarchy": "Hierarchy:",
+      "ApplyTo": "Apply先:",
       "Selected": "Selected:",
       "Log": "Log",
       "FilterNavigation": "Filter / Navigation",

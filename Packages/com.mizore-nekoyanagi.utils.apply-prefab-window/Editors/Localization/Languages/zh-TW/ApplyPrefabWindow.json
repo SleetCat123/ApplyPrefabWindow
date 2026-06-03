@@ -10,7 +10,8 @@
       "Reset": "重設",
       "Clear": "清除",
       "Apply": "A",
-      "Revert": "R"
+      "Revert": "R",
+      "Select": "選擇"
     },
     "Tooltips": {
       "RevertSameValue": "Revert Same Value - 僅還原與Prefab值相同的屬性"
@@ -19,6 +20,7 @@
       "Root": "根物件:",
       "Prefab": "預製物件:",
       "Hierarchy": "階層:",
+      "ApplyTo": "套用到:",
       "Selected": "已選:",
       "Log": "日誌",
       "FilterNavigation": "篩選 / 導覽",

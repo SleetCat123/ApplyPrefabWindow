@@ -10,7 +10,8 @@
       "Reset": "초기화",
       "Clear": "지우기",
       "Apply": "A",
-      "Revert": "R"
+      "Revert": "R",
+      "Select": "선택"
     },
     "Tooltips": {
       "RevertSameValue": "Revert Same Value - Prefab과 동일한 값의 프로퍼티만 되돌리기"
@@ -19,6 +20,7 @@
       "Root": "루트:",
       "Prefab": "프리팹:",
       "Hierarchy": "계층구조:",
+      "ApplyTo": "적용 대상:",
       "Selected": "선택됨:",
       "Log": "로그",
       "FilterNavigation": "필터 / 탐색",
